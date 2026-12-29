@@ -1,0 +1,17 @@
+[hidden],#menu{display:none!important}
+.login{display:grid;min-height:100svh;place-items:center;padding:110px 0 36px}
+.account,.login .panel{width:min(92%,680px);margin:24px auto}
+.login .panel{max-width:450px}
+.panel{background:var(--glass);border:1px solid var(--line);padding:clamp(22px,5vw,40px);border-radius:28px;backdrop-filter:blur(24px);margin-bottom:18px;box-shadow:0 12px 44px #1620460d}
+.panel h2{font-size:32px;overflow-wrap:anywhere}
+.panel h3{font-size:24px}
+label,output{display:block;margin:16px 0;font-size:15px}
+input:not([type=checkbox]){display:block;width:100%;margin-top:6px;padding:13px;border-radius:12px;font:inherit;border:1px solid #9998}
+.panel button{float:none;display:inline-block;width:auto;height:auto;border-radius:30px;padding:11px 18px;font-size:15px}
+.panel .button{background:#0069df}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}
+.row:not(:first-child){border-top:1px solid #8885;padding-top:16px}
+.row button:not(.button),.panel a{color:var(--blue)}
+[role=alert]{color:#bb374b}
+output{padding:12px;background:var(--wash);overflow-wrap:anywhere}
+output:empty{display:none}
