@@ -178,7 +178,7 @@ async function handle(req,env,ctx) {
     }
     return response;
   }
-  if (!write && ['/static/style.css','/static/planner.png','/static/app.js','/static/records.js','/static/notifications.js','/schedule.js'].includes(path)) return asset(path);
+  if (!write && ['/static/style.css','/static/planner.png','/static/app.js','/static/records.js','/static/notifications.js','/static/aster-icon.png','/schedule.js'].includes(path)) return asset(path);
   return planner({url,method:req.method,data,id,admin,query,fail,json});
 }
 

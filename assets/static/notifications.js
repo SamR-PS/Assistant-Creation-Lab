@@ -33,7 +33,7 @@
     toastTimer = setTimeout(()=>toast.hidden=true,18000);
     if ('Notification' in window && Notification.permission==='granted') {
       try {
-        const notification = new Notification(title,{body:message,tag,icon:'/static/planner.png'});
+        const notification = new Notification(title,{body:message,tag,icon:'/static/aster-icon.png'});
         notification.onclick = () => { window.focus(); notification.close(); };
       } catch {}
     }
