@@ -51,6 +51,7 @@
   function draw(now) {
     const t=(now-began)/1000;
     if(t>=3.05&&!layer.classList.contains('departing')) layer.classList.add('departing');
+    if(t>=4.26&&!layer.classList.contains('revealing')) layer.classList.add('revealing');
     const w=innerWidth,h=innerHeight;
     pointer.x+=(target.x-pointer.x)*.08;
     pointer.y+=(target.y-pointer.y)*.08;
@@ -170,7 +171,7 @@
       ctx.restore();
     }
 
-    if(t<4.38) requestAnimationFrame(draw);
+    if(t<4.68) requestAnimationFrame(draw);
     else layer.remove();
   }
   requestAnimationFrame(draw);
