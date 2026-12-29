@@ -115,3 +115,6 @@ canvas{
 .info{column-gap:24px}
 footer{background:var(--glass);padding:20px;border-radius:22px 22px 0 0}
 article{background:var(--glass);backdrop-filter:blur(24px)}
+.logo{gap:11px;font-size:15px;letter-spacing:.2em;text-transform:uppercase;font-weight:650}
+.logo svg{width:29px;color:var(--text);fill:currentColor}
+@media(max-width:520px){.logo{font-size:13px;letter-spacing:.18em}.logo svg{width:27px}}

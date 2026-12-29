@@ -48,7 +48,7 @@ async function handle(req,env,ctx) {
     const page = await asset('/login.html');
     if (!fresh) return page;
     const html = (await page.text())
-      .replace('Welcome back','Set up Forma')
+      .replace('Welcome back','Set up Aster')
       .replace('Sign in to your private workspace.',setupIssue || 'Enter your Cloudflare OWNER_SETUP_KEY as the temporary password.')
       .replace('name="username"', 'name="username" value="owner" readonly')
       .replace('autocomplete="current-password"', 'autocomplete="off" maxlength="256"')
