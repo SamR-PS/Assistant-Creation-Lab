@@ -4,7 +4,7 @@
   const userId = window.daymarkUserId;
   const storageKey = `daymark-reminders:${userId}`;
   const firedKey = `${storageKey}:sent`;
-  const defaults = {workday:true,due:true,meetings:true,meetingLead:15,daily:true,checkinTime:'09:00'};
+  const defaults = {workday:true,due:true,followups:true,meetings:true,meetingLead:15,daily:true,checkinTime:'09:00'};
   const read = (key,fallback) => {
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
     catch { return fallback; }
@@ -53,10 +53,11 @@
       for (const task of tasks) {
         if (task.status==='Completed') continue;
         const work = preferences.workday && task.planned===today;
+        const target = preferences.due && task.target===today;
         const due = preferences.due && task.due===today;
-        if ((work||due) && saveSent(`task:${today}:${task.id}`)) {
-          const why = work && due ? 'Planned work and due date are today.' : due ? 'This task is due today.' : 'This task is planned for today.';
-          say(due?'Task due today':'Task planned today',`${task.name} · ${why}`,`task-${task.id}-${today}`);
+        if ((work||due||target) && saveSent(`task:${today}:${task.id}`)) {
+          const why = work && due ? 'Planned work and official due date are today.' : due ? 'This task is officially due today.' : target ? 'This is the target completion date.' : 'This task is planned for today.';
+          say(due?'Task due today':target?'Target completion today':'Task planned today',`${task.name} · ${why}`,`task-${task.id}-${today}`);
         }
       }
     }
@@ -75,9 +76,15 @@
         }
       }
     }
+    if(preferences.followups){
+      for(const item of records){
+        if(item.done||item.follow_up!==today)continue;
+        if(saveSent(`followup:${item.id}:${today}`))say('Follow-up due today',item.title,`followup-${item.id}-${today}`);
+      }
+    }
   }
   function fill() {
-    for (const key of ['workday','due','meetings','daily']) form.elements[key].checked=!!preferences[key];
+    for (const key of ['workday','due','followups','meetings','daily']) form.elements[key].checked=!!preferences[key];
     form.elements.meetingLead.value=preferences.meetingLead;
     form.elements.checkinTime.value=preferences.checkinTime;
     const line = $('#notificationPermission');
@@ -98,7 +105,7 @@
   form.onsubmit=event=>{
     event.preventDefault();
     const values=new FormData(form);
-    preferences={workday:values.has('workday'),due:values.has('due'),meetings:values.has('meetings'),daily:values.has('daily'),
+    preferences={workday:values.has('workday'),due:values.has('due'),followups:values.has('followups'),meetings:values.has('meetings'),daily:values.has('daily'),
       meetingLead:Number(values.get('meetingLead')),checkinTime:String(values.get('checkinTime'))};
     try { localStorage.setItem(storageKey,JSON.stringify(preferences)); } catch {}
     dialog.close();

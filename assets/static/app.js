@@ -9,7 +9,8 @@ const paths = {
   edit:'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',
   paper:'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h5',
   calc:'M5 2h14v20H5zM9 7h6m-6 5h1m4 0h1m-6 5h1m4 0h1',
-  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14'
+  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  spark:'m12 2 1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9Z M19 15l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z'
 };
 const icon = key => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`;
 document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
@@ -25,18 +26,27 @@ const duration = m => [m>=60 ? Math.floor(m/60)+'h':'',m%60 || !m ? m%60+'m':'']
 const today = iso(new Date());
 let selected = today;
 const complete = t => t.status==='Completed';
-const dialog = $('dialog'), form = $('form');
+const dialog = $('dialog[aria-labelledby="title"]'), form = dialog.querySelector('form');
+window.daymarkChoose = choose;
 let editing;
 function openTask(t) {
   editing = t?.id;
   $("#linked").hidden = !t;
   $('#title').textContent = t ? 'Edit task' : 'Add task';
   const values = t || {name:'',minutes:60,status:'Not started',assigned:selected<today?selected:today,
-    planned:selected,target:selected,due:selected};
+    project:'',start_time:'',dependencies:[],planned:selected,target:selected,due:selected};
   for (const field of form.elements) if (field.name) field.value = values[field.name];
-  $('[role=alert]').textContent='';
+  const dependencySelect=$('#taskDependencies');
+  dependencySelect.replaceChildren();
+  for(const item of tasks.filter(item=>item.id!==t?.id)) {
+    const option=new Option(item.name,String(item.id));
+    option.selected=(t?.dependencies||[]).includes(item.id);
+    dependencySelect.add(option);
+  }
+  dialog.querySelector('[role=alert]').textContent='';
   dialog.showModal();
 }
+window.daymarkEditTask=openTask;
 async function save(t,id) {
   const response = await workspaceRequest(id ? '/tasks/'+id : '/tasks',{
     method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(t)
@@ -55,9 +65,10 @@ form.onsubmit = async event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(form));
   data.minutes=Number(data.minutes);
+  data.dependencies=[...$('#taskDependencies').selectedOptions].map(option=>Number(option.value));
   form.querySelector('.primary').disabled=true;
   try { await save({...data,id:editing},editing); dialog.close(); }
-  catch(e) { $('[role=alert]').textContent=e.message; }
+  catch(e) { dialog.querySelector('[role=alert]').textContent=e.message; }
   finally { form.querySelector('.primary').disabled=false; }
 };
 $('#cancel').onclick=$('#close').onclick=()=>dialog.close();
@@ -77,6 +88,7 @@ function row(parent,tag,markup,t) {
   return el;
 }
 function render(){
+  window.daymarkDate=selected;
   window.dispatchEvent(new Event("tasksChanged"));
   for(const id of ['#week','#daily','#deadlines','tbody']) $(id).replaceChildren();
   const monday=shift(selected,-((date(selected).getDay()+6)%7));
@@ -101,8 +113,10 @@ function render(){
   for(const t of daily){
     const kind=(t.id-1)%4;
     const el=row('#daily','div',`<i class="c${kind}">${icon(['paper','calc','edit','book'][kind])}</i>
-      <button class="details"><b class="name"></b><small>Due ${format(t.due)}</small></button>
+      <button class="details"><b class="name"></b><small class="task-context"></small></button>
       <span class="time">${icon('clock')}${duration(t.minutes)}</span><input type="checkbox">`,t);
+    const blocked=(t.dependencies||[]).map(id=>tasks.find(item=>item.id===id)).filter(item=>item&&item.status!=='Completed');
+    el.querySelector('.task-context').textContent=blocked.length?'Blocked by '+blocked.map(item=>item.name).join(', '):'Due '+format(t.due);
     const box=el.querySelector('input');
     box.checked=complete(t);
     box.setAttribute('aria-label','Complete '+t.name);
@@ -121,12 +135,14 @@ function render(){
   }
   if(!$('#deadlines').children.length) $('#deadlines').textContent='All caught up!';
   for(const t of tasks.filter(t=>!$('#filter').value||$('#filter').value===t.status)){
-    row('tbody','tr',`<td><button class="name"></button></td>
+    const tr=row('tbody','tr',`<td><button class="name"></button></td><td class="project"></td>
       <td>${format(t.assigned)}</td><td>${duration(t.minutes)}</td><td>${format(t.planned)}</td>
       <td>${format(t.target)}</td><td>${format(t.due)}</td>
       <td><span class="badge ${complete(t)?'green':t.status==='In progress'?'blue':''}">${t.status}</span></td><td>${icon('edit')}</td>`,t);
+    tr.querySelector('.project').textContent=t.project||'—';
   }
-  if(!$('tbody').children.length) $('tbody').innerHTML='<tr><td colspan="8">No matching tasks</td></tr>';
+  if(!$('tbody').children.length) $('tbody').innerHTML='<tr><td colspan="9">No matching tasks</td></tr>';
 }
 render();
 window.daymarkTasks=tasks;
+window.daymarkRender=render;

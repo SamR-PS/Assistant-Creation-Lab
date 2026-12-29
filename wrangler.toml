@@ -19,3 +19,6 @@ migrations_dir = "cloud/migrations"
 type = "Text"
 globs = ["**/*.sql"]
 fallthrough = true
+
+[ai]
+binding = "AI"

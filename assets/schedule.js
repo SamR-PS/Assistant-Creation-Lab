@@ -9,6 +9,7 @@ async function workspaceRequest(url, options={}) {
   if ([401,403,409].includes(response.status)) location.replace('/dashboard');
   return response;
 }
+window.daymarkRequest = workspaceRequest;
 async function loadScript(src) {
   const script = document.createElement('script');
   script.src = src;
@@ -33,7 +34,7 @@ async function start() {
   scopeNote.textContent = own ? 'Your schedule is visible to the administrator. Your work logs and briefings are private.'
     : 'Managing '+profiles.selectedOptions[0].text+'’s schedule. Changes are visible to them.';
   if (!own) {
-    for (const el of document.querySelectorAll('#records,#briefing,#priorityTab,#reminderSettings,[href="#records"],[href="#briefing"]')) el.remove();
+    for (const el of document.querySelectorAll('#records,#briefing,#assistant,#content-calendar,#daymarkWidgets,#priorityTab,#reminderSettings,[href="#records"],[href="#briefing"],[href="#assistant"],[href="#content-calendar"]')) el.remove();
     document.querySelector('#linked').style.display='none';
   }
   const result = await workspaceRequest('/tasks');
@@ -41,10 +42,15 @@ async function start() {
   tasks.push(...await result.json());
   window.daymarkUserId = identity;
   await loadScript('/static/app.js');
+  await loadScript('/static/calendar.js');
   if (own) {
     await loadScript('/static/records.js');
-    await loadScript('/static/notifications.js');
+    loadScript('/static/notifications.js').catch(()=>document.querySelector('#reminderSettings').disabled=true);
+    await loadScript('/static/assistant.js');
+    await loadScript('/static/social.js');
   }
+
+  if (own) await loadScript('/js/widgets.js');
 }
 start().catch(()=>scopeNote.textContent='Could not load the schedule. Please reload.');
 window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});

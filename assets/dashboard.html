@@ -5,9 +5,10 @@
 <title>Daymark — Personal Assistant</title>
 <link rel="stylesheet" href="/static/style.css">
 <header><nav>
-<a class="brand" href="/" aria-label="Back to Aster portfolio"><strong><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2.5 23.7 16.3 37.5 20 23.7 23.7 20 37.5 16.3 23.7 2.5 20 16.3 16.3Z"/></svg>ASTER <span>Daymark</span></strong></a><a href="/" class="portfolio-link">Portfolio</a>
+<a class="brand" href="/" aria-label="Back to Aster portfolio"><strong class="brand-lockup"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2.5 23.7 16.3 37.5 20 23.7 23.7 20 37.5 16.3 23.7 2.5 20 16.3 16.3Z"/></svg><span class="brand-name">Daymark</span><small>by Aster</small></strong></a><a href="/" class="portfolio-link">Portfolio</a>
 <a href="#" data-icon="grid">Dashboard</a><a href="#tracker" data-icon="list">Task tracker</a>
 <a href="#records" data-icon="book">Records</a><a href="#briefing" data-icon="paper">Briefing</a>
+<a href="#assistant" data-icon="spark">Assistant</a><a href="#content-calendar" data-icon="paper">Content</a>
 <a href="/account" class="avatar" aria-label="Account">⚙</a>
 </nav></header>
 <main>
@@ -16,6 +17,35 @@
 <p id="scope">Loading schedule…</p>
 <div class="line intro"><div><h1>Dashboard</h1><span id="today"></span></div>
 <div class="intro-actions"><button class="secondary" id="reminderSettings" data-icon="bell">Reminders</button><button class="primary" id="add" data-icon="plus">Add task</button></div></div>
+<section id="assistant" class="assistant-panel">
+ <div class="line"><div><h2 data-icon="spark">Daymark assistant</h2><p class="subtle">Check your schedule, ask a question or draft a plan.</p></div><span id="assistantState" class="assistant-state">Checking AI setup…</span></div>
+ <div class="assistant-tools">
+  <button id="reviewDay">Selected day</button><button id="reviewDeadlines">Upcoming deadlines</button>
+  <button id="reviewWeek">Week ahead</button>
+ </div>
+ <p id="scheduleAnswer" role="status" hidden></p>
+ <label for="assistantRequest">Ask Daymark</label>
+ <textarea id="assistantRequest" rows="2" maxlength="4000" placeholder="Example: Finish the biology report by Thursday, work on it in two 45-minute blocks, and keep Wednesday afternoon free for my meeting."></textarea>
+ <div class="line assistant-submit"><small id="aiNotice">Schedule summaries run on this device. AI requests share your prompt, tasks, records and planning feedback with Cloudflare Workers AI.</small><button id="askAI" disabled>Ask AI</button><button disabled id="makePlan" class="primary">Draft my plan</button></div>
+ <p id="assistantMessage" role="status"></p>
+ <div id="planDraft" hidden><h3>Review draft</h3><p id="planSummary"></p><div id="planItems"></div>
+  <div class="controls"><button id="rejectPlan" type="button">Discard</button><button id="approvePlan" class="primary" type="button">Add selected tasks to Daymark</button></div>
+ </div>
+</section>
+<section id="calendar">
+  <div class="line"><h2 data-icon="calendar">Calendar</h2><div class="calendar-controls">
+    <div class="tabs calendar-views"><button data-calendar-view="day">Day</button><button data-calendar-view="week" aria-pressed="true">Week</button><button data-calendar-view="month">Month</button><button data-calendar-view="quarter">Quarter</button><button data-calendar-view="year">Year</button></div>
+    <div class="controls"><button id="calendarPrev" aria-label="Previous period">‹</button><button id="calendarToday">Today</button><button id="calendarNext" aria-label="Next period">›</button></div>
+  </div></div>
+  <div id="calendarHeading" aria-live="polite" class="calendar-heading"></div>
+  <div id="calendarGrid" class="calendar-grid" aria-label="Daymark calendar"></div>
+  <div id="calendarHints" class="calendar-hints" role="status"></div>
+</section>
+<section id="daymarkWidgets" class="widget-board" data-widget-root data-scope="daymark">
+ <div class="line"><div><h2 data-icon="grid">My widgets</h2><p class="subtle">Arrange useful cards for your own workspace. Widgets save in this browser.</p></div>
+  <div class="widget-add"><select data-widget-type aria-label="Choose a widget"><option value="clock">Clock</option><option value="workload">Today’s workload</option><option value="deadlines">Upcoming deadlines</option><option value="note">Personal note</option><option value="stocks">Market watch</option><option value="news">Latest news</option><option value="info">Custom information</option></select><button class="secondary" type="button" data-add-widget>Add widget</button></div>
+ </div><div class="widget-grid" data-widgets></div>
+</section>
 <div class="layout">
 <section class="schedule">
 <div class="line"><h2 data-icon="calendar">Daily schedule</h2>
@@ -32,7 +62,7 @@
 </aside></div>
 <section id="tracker"><div class="line"><h2 data-icon="list">Task tracker</h2>
 <select id="filter" aria-label="Filter by status"><option value="">All statuses</option><option>Not started</option><option>In progress</option><option>Completed</option></select></div>
-<div class="scroll"><table><thead><tr><th>Task name</th><th>Assigned</th><th>Duration</th><th>Work day</th><th>Target</th><th>Due date</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div></section>
+<div class="scroll"><table><thead><tr><th>Task name</th><th>Class / project</th><th>Assigned</th><th>Duration</th><th>Work day</th><th>Target</th><th>Due date</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div></section>
 <section id="records">
   <div class="line">
     <h2 data-icon="book">Records & work log</h2>
@@ -43,7 +73,7 @@
     <select id="taskFilter" aria-label="Filter records by task"></select>
     <select id="kindFilter" aria-label="Filter records by type">
       <option value="">All records</option>
-      <option>Meeting</option><option>Event</option><option>Milestone</option><option>Action item</option><option>Work log</option>
+      <option>Meeting</option><option>Event</option><option>Milestone</option><option>Action item</option><option>Submission</option><option>Outcome review</option><option>Work log</option>
     </select>
   </div>
   <div id="entries"></div>
@@ -61,19 +91,58 @@
   </div>
   <p id="notice" role="status"></p>
 </section>
+<section id="content-calendar">
+  <div class="line"><div><h2 data-icon="paper">Content calendar</h2><p class="subtle">Draft and review private Instagram and LinkedIn previews. Daymark never publishes posts.</p></div>
+    <button class="primary" id="newPost" data-icon="plus">New draft</button></div>
+  <div class="content-layout">
+    <div id="contentPosts" class="content-posts"></div>
+    <aside class="content-preview-shell"><div class="line"><h3>Private preview</h3><div class="preview-modes"><button type="button" data-preview-mode="mobile" aria-pressed="true">Mobile</button><button type="button" data-preview-mode="desktop">Desktop</button></div></div>
+      <article id="postPreview" class="post-preview mobile"><header><span class="preview-avatar">A</span><b id="previewHandle">Your account</b><span class="preview-more">···</span></header>
+        <div class="preview-media"><img id="previewImage" alt="Post preview image"><button id="previousImage" type="button" aria-label="Previous carousel image">‹</button><button id="nextImage" type="button" aria-label="Next carousel image">›</button><span id="carouselCount"></span></div>
+        <div id="carouselThumbs" class="preview-thumbnails"></div>
+        <div class="preview-copy"><b id="previewPlatform">Instagram</b><p id="previewCaption">Choose or create a draft to preview it.</p></div>
+      </article>
+      <p class="subtle">This preview is for review only. It does not send or publish anything.</p>
+    </aside>
+  </div>
+</section>
+<dialog id="postEditor" aria-labelledby="postTitle">
+ <form id="postForm">
+  <div class="line"><h2 id="postTitle">New content draft</h2><button type="button" id="closePost" aria-label="Close draft">×</button></div>
+  <div class="fields">
+   <label>Platform<select name="platform"><option>Instagram</option><option>LinkedIn</option></select></label>
+   <label>Planned post date<input type="date" name="scheduled" required></label>
+   <label>Layout<select name="layout"><option value="single">Single image</option><option value="carousel">Carousel</option></select></label>
+   <label>Image crop position<input type="range" name="crop" min="0" max="100" value="50"></label>
+  </div>
+  <label>Caption<textarea name="caption" rows="5" maxlength="3000" required></textarea></label>
+  <label>Image URLs (one per line; use approved, accessible image URLs)<textarea name="media" rows="3" placeholder="https://…"></textarea></label>
+  <p class="subtle">Local image files can be previewed from this device and are not uploaded to a platform.</p>
+  <label>Choose local images<input type="file" id="localImages" accept="image/*" multiple></label>
+  <div id="postMetrics" class="fields" hidden>
+    <label><input type="checkbox" name="verified"> I checked these metrics on the platform</label>
+    <label>Impressions<input type="number" name="impressions" min="0" max="1000000000" value="0"></label><label>Reach<input type="number" name="reach" min="0" max="1000000000" value="0"></label><label>Likes<input type="number" name="likes" min="0" max="1000000000" value="0"></label><label>Comments<input type="number" name="comments" min="0" max="1000000000" value="0"></label><label>Clicks<input type="number" name="clicks" min="0" max="1000000000" value="0"></label>
+  </div>
+  <p id="postStatus" role="status"></p><p id="postError" role="alert"></p>
+  <div class="controls post-actions"><button type="button" id="deletePost">Delete</button><button type="button" id="recordPublished">Record manually as published</button><button type="button" id="approvePost">Approve this version</button><button class="primary">Save draft</button></div>
+ </form>
+</dialog>
 </main>
 <dialog aria-labelledby="title"><form>
 <div class="line"><h2 id="title"></h2><button type="button" aria-label="Close" id="close">×</button></div>
 <label>Task name<input name="name" required maxlength="120"></label>
 <div class="fields">
+<label>Class or project<input name="project" maxlength="120" placeholder="Optional"></label>
 <label>Estimated minutes<input name="minutes" type="number" min="1" max="1440" required></label>
 <label>Progress status<select name="status"><option>Not started</option><option>In progress</option><option>Completed</option></select></label>
+<label>Start time block<input name="start_time" type="time"></label>
 
 <label>Assigned date<input type="date" name="assigned" required></label>
 <label>Planned work day<input type="date" name="planned" required></label>
 <label>Target completion<input type="date" name="target" required></label>
 <label>Official due date<input type="date" name="due" required></label>
 </div><p role="alert"></p>
+<label>Depends on (select one or more tasks)<select name="dependencies" id="taskDependencies" multiple size="4"></select></label>
 <button type="button" id="linked">View linked records</button><div class="controls"><button type="button" id="cancel">Cancel</button><button class="primary">Save task</button></div>
 </form></dialog>
 <dialog id="reminderDialog" aria-labelledby="reminderTitle">
@@ -82,6 +151,7 @@
 <p>Choose when Daymark should remind you on this device.</p>
 <label><input type="checkbox" name="workday"> Planned work day reminders</label>
 <label><input type="checkbox" name="due"> Target and due date reminders</label>
+<label><input type="checkbox" name="followups"> Meeting and action follow-up reminders</label>
 <label><input type="checkbox" name="meetings"> Meeting reminders</label>
 <label>Minutes before a meeting<input name="meetingLead" type="number" min="0" max="1440" step="5" required></label>
 <label><input type="checkbox" name="daily"> Daily check-in reminder</label>
@@ -96,15 +166,21 @@
   <div class="line"><h2 id="entryTitle">Add record</h2><button type="button" id="dismiss" aria-label="Close record">×</button></div>
   <label>Linked task<select name="task_id" required></select></label>
   <label>Record type<select name="kind">
-    <option>Meeting</option><option>Event</option><option>Milestone</option><option>Action item</option><option>Work log</option>
+    <option>Meeting</option><option>Event</option><option>Milestone</option><option>Action item</option><option>Submission</option><option>Outcome review</option><option>Work log</option>
   </select></label>
   <label>Title<input name="title" required maxlength="160"></label>
   <div id="meetingFields" class="fields" hidden>
-    <label>Meeting time<input name="time" type="time"></label>
+    <label>Start time<input name="time" type="time"></label>
   </div>
   <div class="fields">
     <label>Record date<input name="day" type="date" required></label>
     <label>Follow-up date<input name="follow_up" type="date"></label>
+  </div>
+  <label>Notes / preparation<textarea name="notes" rows="3" maxlength="3000"></textarea></label>
+  <div id="outcomeFields" hidden>
+    <label id="submissionStatusLabel">Submission status<select name="submission_status"><option>Planned</option><option>Submitted</option><option>Returned</option><option>Needs revision</option></select></label>
+    <label><span id="gradeLabel">Grade or score</span><input name="grade" maxlength="120"></label>
+    <label><span id="feedbackLabel">Feedback</span><textarea name="feedback" rows="3" maxlength="3000"></textarea></label>
   </div>
   <label id="doneLabel"><input name="done" type="checkbox"> Completed</label>
   <div id="logFields">
@@ -120,6 +196,8 @@
       <label>Blockers<textarea name="blockers" rows="2" maxlength="3000"></textarea></label>
     
       <label>Next steps<textarea name="next_steps" rows="2" maxlength="3000"></textarea></label>
+    
+      <label>Upcoming deliverables<textarea name="deliverables" rows="2" maxlength="3000"></textarea></label>
     
       <label>Next week’s priorities<textarea name="priorities" rows="2" maxlength="3000"></textarea></label>
     

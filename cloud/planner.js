@@ -1,6 +1,6 @@
 const day = value => typeof value==='string' && /^\d{4}-\d\d-\d\d$/.test(value)
   && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
-const logFields = ['completed','decisions','results','progress','blockers','next_steps','priorities'];
+const logFields = ['completed','decisions','results','progress','blockers','next_steps','deliverables','priorities'];
 const text = (s,n) => typeof s==='string' && s.trim() && s.length<=n;
 const unpack = row => ({...JSON.parse(row.body),id:row.id});
 
@@ -22,22 +22,40 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
     if (method!==(key?'PUT':'POST')) fail(405,'Unsupported method');
     let value, result;
     if (task) {
-      const {name,minutes,assigned,planned,target,due,status} = d;
+      const {name,project='',minutes,assigned,planned,target,due,status,start_time='',dependencies=[]} = d;
       if (!text(name,120) || !Number.isInteger(minutes) || minutes<1 || minutes>1440 ||
         ![assigned,planned,target,due].every(day) || assigned>planned || planned>target || target>due ||
-        !['Not started','In progress','Completed'].includes(status)) invalid();
-      value = {name,minutes,assigned,planned,target,due,status};
+        !['Not started','In progress','Completed'].includes(status) || typeof project!=='string' || project.length>120 ||
+        (start_time && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(start_time)) ||
+        !Array.isArray(dependencies) || dependencies.length>30 ||
+        dependencies.some(dep=>!Number.isSafeInteger(dep)||dep<=0||dep===key) ||
+        new Set(dependencies).size!==dependencies.length) invalid();
+      if (dependencies.length) {
+        const rows=(await query('SELECT id,body FROM tasks WHERE owner=?',owner).all()).results;
+        const graph=new Map(rows.map(row=>[row.id,JSON.parse(row.body).dependencies||[]]));
+        if (dependencies.some(dep=>!graph.has(dep))) invalid();
+        graph.set(key||-1,dependencies);
+        const reaches=(from,target,seen=new Set())=>from===target?true:seen.has(from)?false:
+          (seen.add(from), (graph.get(from)||[]).some(parent=>reaches(parent,target,seen)));
+        if (dependencies.some(dep=>reaches(dep,key||-1))) invalid();
+      }
+      value = {name,project,minutes,assigned,planned,target,due,status,start_time,dependencies};
       const body = JSON.stringify(value);
       result = await (key ? query('UPDATE tasks SET body=? WHERE id=? AND owner=? RETURNING id',body,key,owner)
         : query('INSERT INTO tasks(owner,body) VALUES(?,?) RETURNING id',owner,body)).first();
     } else {
-      const {task_id,title,kind,day:date,follow_up,time} = d;
+      const {task_id,title,kind,day:date,follow_up,time='',notes='',submission_status='',grade='',feedback=''} = d;
       if (!Number.isInteger(task_id) || !text(title,160) || !day(date) ||
           (follow_up && (!day(follow_up) || follow_up<date)) ||
-          !['Meeting','Event','Action item','Milestone','Work log'].includes(kind)) invalid();
-      if (kind==='Meeting' && (typeof time!=='string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))) invalid();
+          !['Meeting','Event','Action item','Milestone','Submission','Outcome review','Work log'].includes(kind) ||
+          typeof notes!=='string'||notes.length>3000||typeof grade!=='string'||grade.length>120||
+          typeof feedback!=='string'||feedback.length>3000||typeof submission_status!=='string'||submission_status.length>40) invalid();
+      if (['Meeting','Event'].includes(kind) && time && (typeof time!=='string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))) invalid();
+      if (kind==='Submission' && !['Planned','Submitted','Returned','Needs revision'].includes(submission_status)) invalid();
       const log = kind==='Work log';
-      value = {task_id,title,kind,day:date,follow_up:follow_up||'',time:kind==='Meeting'?time:'',done:!log && d.done===true,confirmed:log && d.confirmed===true};
+      value = {task_id,title,kind,day:date,follow_up:follow_up||'',time:['Meeting','Event'].includes(kind)?time:'',
+        notes:notes.trim(),submission_status:kind==='Submission'?submission_status:'',grade:grade.trim(),feedback:feedback.trim(),
+        done:!log && d.done===true,confirmed:log && d.confirmed===true};
       if (log) {
         for (const field of logFields) {
           const item = d[field] ?? '';
@@ -72,7 +90,7 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
     AND json_extract(r.body,'$.confirmed')=1 AND json_extract(r.body,'$.day') BETWEEN ? AND ?
     ORDER BY json_extract(r.body,'$.day'),r.id`,id,monday,sunday).all()).results;
   const parts = ['Supervisor briefing | '+monday+' – '+sunday];
-  for (const [title,keys] of [['Completed work',['completed','results']],['Current progress',['progress','decisions','next_steps']],['Blockers',['blockers']],["Next week's priorities",['priorities']]]) {
+  for (const [title,keys] of [['Completed work',['completed','results']],['Current progress',['progress','decisions','next_steps']],['Blockers',['blockers']],['Upcoming deliverables',['deliverables']],["Next week's priorities",['priorities']]]) {
     const lines = [];
     for (const row of logs) {
       const log = JSON.parse(row.body);

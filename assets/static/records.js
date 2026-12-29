@@ -24,11 +24,16 @@
 
   function showFields() {
     const log = fields.kind.value === 'Work log';
-    const meeting = fields.kind.value === 'Meeting';
+    const meeting = ['Meeting','Event'].includes(fields.kind.value);
     $('#logFields').hidden = !log;
     $('#doneLabel').hidden = log;
     $('#meetingFields').hidden = !meeting;
-    fields.time.required = meeting;
+    const submission=fields.kind.value==='Submission', review=fields.kind.value==='Outcome review';
+    $('#outcomeFields').hidden = !submission&&!review;
+    $('#submissionStatusLabel').hidden = !submission;
+    $('#gradeLabel').textContent=submission?'Grade or score':'Outcome / score';
+    $('#feedbackLabel').textContent=submission?'Feedback':'Feedback and lessons';
+    fields.time.required = fields.kind.value === 'Meeting';
   }
 
   function edit(record) {
@@ -49,12 +54,14 @@
     form.querySelector('[role=alert]').textContent = '';
     editor.showModal();
   }
+  window.daymarkEditRecord=edit;
 
   async function persist(data) {
     const saved = await request(data.id ? '/records/'+data.id : '/records',
       data.id ? 'PUT' : 'POST', data);
     records = [saved,...records.filter(r=>r.id!==saved.id)]
       .sort((a,b)=>b.day.localeCompare(a.day)||b.id-a.id);
+    window.daymarkRecords=records;
     draw();
     window.dispatchEvent(new Event('recordsChanged'));
   }
@@ -142,7 +149,8 @@
       }
       if (taskFilter.value && +taskFilter.value!==r.task_id) continue;
       if (kindFilter.value && kindFilter.value!==r.kind) continue;
-      const summary = log ? '\n'+(r.completed||r.progress||r.results||r.decisions||r.next_steps||r.blockers||r.priorities) : '';
+      const summary = log ? '\n'+(r.completed||r.progress||r.results||r.decisions||r.next_steps||r.deliverables||r.blockers||r.priorities)
+        : '\n'+(r.notes||r.feedback||r.grade||'');
       item(entries,r.title,meta.join(' · ')+summary,()=>edit(r),r);
     }
     if (!entries.children.length) entries.textContent='No matching records. Use Add record to get started.';
@@ -200,6 +208,6 @@
   week.value = today;
   load();
   draw();
-  request('/records').then(data=>{records=data; draw();})
+  request('/records').then(data=>{records=data;window.daymarkRecords=records;draw();})
     .catch(error=>{$('#entries').textContent=error.message;});
 })();
