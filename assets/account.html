@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My account · Forma</title>
+<link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/account.css">
+<main class="account">
+<div class="panel"><div class="row"><h2 id="name">Account</h2><button class="button" id="logout">Sign out</button></div>
+<p id="message"></p><div id="links" hidden><a href="/">Forma</a> · <a href="/dashboard">My Daymark schedule ↗</a></div>
+<p role="alert"></p></div>
+<div id="admin" class="panel" hidden><h3>Profiles</h3>
+<p>Each username gets a schedule you can manage. Work logs and briefings stay private.</p>
+<form id="create"><label>New username<input name="username" pattern="[A-Za-z0-9_\-]{3,32}" required autocomplete="off"></label>
+<button class="button">Create profile</button></form>
+<output></output><div id="people"></div></div>
+<div class="panel"><h3>Change password</h3>
+<form id="password">
+<label>Current or temporary password<input type="password" name="current" required autocomplete="current-password"></label>
+<label>New password · at least 12 characters<input type="password" name="password" minlength="12" maxlength="256" required autocomplete="new-password"></label>
+<button class="button">Save and sign out everywhere</button></form></div>
+<div class="panel" id="devices" hidden><h3>Signed-in sessions</h3></div>
+</main><script src="/account.js"></script></html>

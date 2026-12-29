@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forma — Developer portfolio by SamR-PS</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/main.js"></script>
+</head>
+<body id="home">
+<canvas aria-hidden="true"></canvas>
+<header>
+  <a class="logo" href="#home" aria-label="Forma home">
+    <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 32V15A12 12 0 0 1 15 3H34Q34 13 23 13H13V22Q13 32 3 32M16 16H29Q29 26 16 26Z"/></svg>Forma
+  </a>
+  <nav id="links"><a href="#home">Home</a><a href="#projects">Projects</a><a href="#about">About</a><a href="#contact">Contact</a><a href="/account">Account</a></nav>
+  <button id="theme" aria-label="Dark mode" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg>
+  </button>
+  <button id="menu" aria-label="Navigation" aria-controls="links" aria-expanded="false">☰</button>
+</header>
+<main>
+  <section class="hero">
+    <h1>Forma<span>.</span></h1>
+    <p>A personal collection of ideas, tools,<br> and digital creations.</p>
+    <a class="button" href="#projects">Explore projects <span>↓</span></a>
+  </section>
+  <section id="projects" aria-label="Selected work">
+    <h2>Projects</h2>
+    <article>
+      <div class="copy">
+        <div class="meta"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 9 16 2 30 9 16 16Z" fill="currentColor"/><path d="m2 15 14 7 14-7M2 21l14 7 14-7" stroke="currentColor" fill="none" stroke-width="3"/></svg>Personal assistant</div>
+        <h3>Daymark</h3>
+        <p>Plan your day, track deadlines, and turn your work log into an editable weekly briefing.</p>
+        <ul><li>Flask</li><li>SQLite</li><li>JavaScript</li></ul>
+        <div class="actions"><a class="button" href="/dashboard">Launch app ↗</a><button id="learn">Learn more ›</button></div>
+      </div>
+      <a class="preview" href="/dashboard"><img src="static/planner.png" width="1260" height="815" alt="Open Daymark’s daily schedule and workload dashboard"></a>
+    </article>
+  </section>
+  <section class="info">
+    <div id="about"><h2>About me</h2><p>I’m SamR-PS. I build web tools that help people keep track of their work. For Daymark, I paired Python and SQLite with a simple HTML, CSS, and JavaScript interface.</p></div>
+    <div id="contact"><h2>Contact</h2><p>Find me and explore my work on GitHub.</p><a href="https://github.com/SamR-PS">SamR-PS on GitHub ↗</a></div>
+  </section>
+</main>
+<footer>© Forma · SamR-PS <a href="#home">Back to top ↑</a></footer>
+<dialog aria-labelledby="detail">
+  <form method="dialog"><button aria-label="Close">×</button></form>
+  <h2 id="detail">Daymark</h2>
+  <p>Private workspace</p>
+  <p>Start with a task, then attach meetings, milestones, and follow-ups. Daily priorities bring upcoming work into view.</p>
+  <p>Confirm work log entries to include them in a weekly briefing. You can edit and save the report privately. Nothing is sent automatically.</p>
+  <a class="button" href="/dashboard">Launch app ↗</a>
+</dialog>
+</body>
+</html>
