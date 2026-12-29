@@ -23,7 +23,7 @@ async function handle(req,env,ctx) {
   const data = write ? await req.json().catch(()=>null) : {};
   if (!data || typeof data!=='object' || Array.isArray(data)) fail(400,'Invalid request');
   const asset = file => env.ASSETS.fetch(new URL(file,url));
-  if (!write && ['/css/style.css','/js/main.js','/account.js','/account.css'].includes(path)) return asset(path);
+  if (!write && ['/css/style.css','/js/main.js','/js/intro.js','/account.js','/account.css'].includes(path)) return asset(path);
   if (!write && ['/forgot','/reset'].includes(path)) return asset(path+'.html');
   const cookie = req.headers.get('Cookie')?.match(/(?:^|; *)__Host-forma=([a-f0-9]{64})(?:;|$)/)?.[1];
   const token = await digest(cookie||'');
@@ -178,7 +178,7 @@ async function handle(req,env,ctx) {
     }
     return response;
   }
-  if (!write && ['/static/style.css','/static/planner.png','/static/app.js','/static/records.js','/static/notifications.js','/static/aster-icon.png','/schedule.js'].includes(path)) return asset(path);
+  if (!write && ['/static/style.css','/static/planner.png','/static/app.js','/static/records.js','/static/notifications.js','/static/aster-icon.png','/static/aster-intro-dark.jpg','/static/aster-intro-light.jpg','/schedule.js'].includes(path)) return asset(path);
   return planner({url,method:req.method,data,id,admin,query,fail,json});
 }
 
