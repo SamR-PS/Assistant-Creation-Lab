@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daymark — Personal Assistant</title>
+<link rel="stylesheet" href="static/style.css">
+<header><nav>
+<a class="brand" href="./" aria-label="Back to portfolio"><strong><svg viewBox="0 0 32 32"><path d="M2 9 16 2 30 9 16 16Z" fill="currentColor"/><path d="m2 15 14 7 14-7M2 21l14 7 14-7" stroke-width="3.5"/></svg>Daymark <span>Personal Assistant</span></strong></a>
+<a href="#" data-icon="grid">Dashboard</a><a href="#tracker" data-icon="list">Task tracker</a>
+<a href="#records" data-icon="book">Records</a><a href="#briefing" data-icon="paper">Briefing</a>
+<b class="avatar">JD</b>
+</nav></header>
+<main><p>Interactive demo · Fictional data only. Changes stay in this tab until you reload.</p>
+<div class="line intro"><div><h1>Dashboard</h1><span id="today"></span></div>
+<button class="primary" id="add" data-icon="plus">Add task</button></div>
+<div class="layout">
+<section class="schedule">
+<div class="line"><h2 data-icon="calendar">Daily schedule</h2>
+<div class="controls"><button id="prev" aria-label="Previous week">‹</button><button id="reset">Today</button><button id="next" aria-label="Next week">›</button></div></div>
+<div id="week"></div><div class="tabs"><button id="scheduleTab" aria-pressed="true">Schedule</button><button id="priorityTab" aria-pressed="false">Daily priorities</button></div><div id="daily"></div><div id="priorities" hidden></div>
+</section>
+<aside>
+<section class="work"><h2 data-icon="clock">Daily workload</h2>
+<div class="line"><strong id="hours"></strong><span id="count"></span></div>
+<div class="bar"><div id="progress"></div></div>
+<div class="line"><span id="done"></span><span id="left"></span></div>
+</section>
+<section><h2 data-icon="flag">Upcoming deadlines</h2><div id="deadlines"></div></section>
+</aside></div>
+<section id="tracker"><div class="line"><h2 data-icon="list">Task tracker</h2>
+<select id="filter" aria-label="Filter by status"><option value="">All statuses</option><option>Not started</option><option>In progress</option><option>Completed</option></select></div>
+<div class="scroll"><table><thead><tr><th>Task name</th><th>Assigned</th><th>Duration</th><th>Work day</th><th>Target</th><th>Due date</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div></section>
+<section id="records">
+  <div class="line">
+    <h2 data-icon="book">Records & work log</h2>
+    <button class="primary" id="newRecord" data-icon="plus">Add record</button>
+  </div>
+  
+  <div class="controls filters">
+    <select id="taskFilter" aria-label="Filter records by task"></select>
+    <select id="kindFilter" aria-label="Filter records by type">
+      <option value="">All records</option>
+      <option>Meeting</option><option>Event</option><option>Milestone</option><option>Action item</option><option>Work log</option>
+    </select>
+  </div>
+  <div id="entries"></div>
+</section>
+<section id="briefing">
+  <div class="line">
+    <h2 data-icon="paper">Weekly supervisor briefing</h2>
+    <input id="weekDate" type="date" aria-label="Choose a date in the briefing week" required>
+  </div>
+  <p id="source"></p>
+  <textarea id="report" rows="15" aria-label="Editable weekly briefing"></textarea>
+  <div class="line">
+    <button id="generate">Generate from confirmed logs</button>
+    <button class="primary" id="storeBrief">Save briefing</button>
+  </div>
+  <p id="notice" role="status"></p>
+</section>
+</main>
+<dialog aria-labelledby="title"><form>
+<div class="line"><h2 id="title"></h2><button type="button" aria-label="Close" id="close">×</button></div>
+<label>Task name<input name="name" required maxlength="120"></label>
+<div class="fields">
+<label>Estimated minutes<input name="minutes" type="number" min="1" max="1440" required></label>
+<label>Progress status<select name="status"><option>Not started</option><option>In progress</option><option>Completed</option></select></label>
+
+<label>Assigned date<input type="date" name="assigned" required></label>
+<label>Planned work day<input type="date" name="planned" required></label>
+<label>Target completion<input type="date" name="target" required></label>
+<label>Official due date<input type="date" name="due" required></label>
+</div><p role="alert"></p>
+<button type="button" id="linked">View linked records</button><div class="controls"><button type="button" id="cancel">Cancel</button><button class="primary">Save task</button></div>
+</form></dialog>
+<dialog id="entry" aria-labelledby="entryTitle">
+<form id="entryForm">
+  <div class="line"><h2 id="entryTitle">Add record</h2><button type="button" id="dismiss" aria-label="Close record">×</button></div>
+  <label>Linked task<select name="task_id" required></select></label>
+  <label>Record type<select name="kind">
+    <option>Meeting</option><option>Event</option><option>Milestone</option><option>Action item</option><option>Work log</option>
+  </select></label>
+  <label>Title<input name="title" required maxlength="160"></label>
+  <div class="fields">
+    <label>Record date<input name="day" type="date" required></label>
+    <label>Follow-up date<input name="follow_up" type="date"></label>
+  </div>
+  <label id="doneLabel"><input name="done" type="checkbox"> Completed</label>
+  <div id="logFields">
+    
+      <label>Work completed<textarea name="completed" rows="2" maxlength="3000"></textarea></label>
+    
+      <label>Decisions<textarea name="decisions" rows="2" maxlength="3000"></textarea></label>
+    
+      <label>Results<textarea name="results" rows="2" maxlength="3000"></textarea></label>
+    
+      <label>Current progress<textarea name="progress" rows="2" maxlength="3000"></textarea></label>
+    
+      <label>Blockers<textarea name="blockers" rows="2" maxlength="3000"></textarea></label>
+    
+      <label>Next steps<textarea name="next_steps" rows="2" maxlength="3000"></textarea></label>
+    
+      <label>Next week’s priorities<textarea name="priorities" rows="2" maxlength="3000"></textarea></label>
+    
+    <label><input name="confirmed" type="checkbox"> Confirm for weekly briefing</label>
+  </div>
+  <p role="alert"></p>
+  <div class="controls"><button type="button" id="cancelEntry">Cancel</button><button class="primary">Save record</button></div>
+</form>
+</dialog>
+<script>const tasks = [{"assigned": "2026-12-25", "due": "2026-12-29", "id": 4, "minutes": 45, "name": "Biology lab report", "planned": "2026-12-29", "status": "Completed", "target": "2026-12-29"}, {"assigned": "2026-12-25", "due": "2026-12-30", "id": 1, "minutes": 90, "name": "Research paper outline", "planned": "2026-12-29", "status": "In progress", "target": "2026-12-29"}, {"assigned": "2026-12-25", "due": "2026-12-31", "id": 2, "minutes": 60, "name": "Calculus problem set", "planned": "2026-12-29", "status": "Not started", "target": "2026-12-30"}, {"assigned": "2026-12-25", "due": "2027-01-01", "id": 5, "minutes": 120, "name": "Economics case study", "planned": "2026-12-30", "status": "Not started", "target": "2026-12-31"}, {"assigned": "2026-12-25", "due": "2027-01-02", "id": 3, "minutes": 45, "name": "Design portfolio review", "planned": "2026-12-29", "status": "Not started", "target": "2027-01-01"}, {"assigned": "2026-12-25", "due": "2027-01-04", "id": 6, "minutes": 60, "name": "History presentation", "planned": "2027-01-01", "status": "Not started", "target": "2027-01-03"}];</script>
+<script src="demo.js"></script><script src="static/app.js"></script>
+<script src="static/records.js"></script>
+</html>
