@@ -2,7 +2,7 @@
 
 Deploy this branch with Workers Builds. Use the name `assistant-creation-lab`, leave
 the build command empty, and use `npx wrangler deploy` as the deploy command.
-Wrangler provisions the D1 binding DB and the first owner login initializes the empty
+Wrangler binds DB to the existing D1 database by ID and the first owner login initializes the empty
 database. Keep the Worker name stable. Static assets must stay behind the Worker.
 Never publish the assets directory as an independent Pages site.
 

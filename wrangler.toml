@@ -12,6 +12,7 @@ html_handling = "none"
 
 [[d1_databases]]
 binding = "DB"
+database_id = "ab3f8128-4762-40e6-b612-70064895e117"
 migrations_dir = "cloud/migrations"
 
 [[rules]]
