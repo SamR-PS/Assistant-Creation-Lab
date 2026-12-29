@@ -108,6 +108,27 @@ section,dialog{padding:16px}
 .schedule>.line{flex-wrap:wrap}
 label input:not([type=checkbox]),label select{padding:5px}
 }
+.intro-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.secondary{background:#fff;color:#17695f;border:1px solid #b9ddd6;border-radius:10px;padding:11px 15px}
+#reminderDialog{width:min(480px,calc(100% - 28px));max-height:calc(100svh - 24px);overflow-y:auto}
+#reminderDialog h2{font-size:20px}
+#reminderDialog label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px}
+#reminderDialog input[type=checkbox]{width:20px;height:20px;flex:none;margin:0}
+#reminderDialog .reminder-help{font-size:12px;color:var(--muted);background:#f5f7fb;border-radius:10px;padding:11px 12px}
+#reminderDialog .controls{justify-content:space-between;flex-wrap:wrap}
+#reminderDialog .controls button{min-height:42px}
+#notificationPermission{font-size:13px;color:var(--muted)}
+#reminderToast{position:fixed;z-index:10;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:min(390px,calc(100% - 32px));background:#14233c;color:#fff;border:1px solid #ffffff30;border-radius:15px;padding:14px 15px;box-shadow:0 12px 36px #10182755;align-items:flex-start;justify-content:space-between;gap:12px}
+#reminderToast:not([hidden]){display:flex}
+#reminderToast strong{font-size:14px;color:#c3f7e9;margin:0}
+#reminderToast span{display:block;font-size:13px;color:#e0e6ef;margin-top:4px}
+#reminderToast button{flex:none;color:#fff;font-size:20px;padding:0 3px}
+@media(max-width:650px){
+  .intro-actions{gap:6px}
+  .intro-actions button{font-size:12px;padding:10px 11px}
+  #reminderDialog .controls{justify-content:flex-end}
+  #reminderToast{width:calc(100% - 24px);right:12px;bottom:max(12px,env(safe-area-inset-bottom))}
+}
 
 [hidden]{display:none!important}
 #records,#briefing{margin:22px 0;scroll-margin:20px}

@@ -31,12 +31,13 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
       result = await (key ? query('UPDATE tasks SET body=? WHERE id=? AND owner=? RETURNING id',body,key,owner)
         : query('INSERT INTO tasks(owner,body) VALUES(?,?) RETURNING id',owner,body)).first();
     } else {
-      const {task_id,title,kind,day:date,follow_up} = d;
+      const {task_id,title,kind,day:date,follow_up,time} = d;
       if (!Number.isInteger(task_id) || !text(title,160) || !day(date) ||
           (follow_up && (!day(follow_up) || follow_up<date)) ||
           !['Meeting','Event','Action item','Milestone','Work log'].includes(kind)) invalid();
+      if (kind==='Meeting' && (typeof time!=='string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))) invalid();
       const log = kind==='Work log';
-      value = {task_id,title,kind,day:date,follow_up:follow_up||'',done:!log && d.done===true,confirmed:log && d.confirmed===true};
+      value = {task_id,title,kind,day:date,follow_up:follow_up||'',time:kind==='Meeting'?time:'',done:!log && d.done===true,confirmed:log && d.confirmed===true};
       if (log) {
         for (const field of logFields) {
           const item = d[field] ?? '';

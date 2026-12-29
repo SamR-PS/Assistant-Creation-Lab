@@ -129,3 +129,4 @@ function render(){
   if(!$('tbody').children.length) $('tbody').innerHTML='<tr><td colspan="8">No matching tasks</td></tr>';
 }
 render();
+window.daymarkTasks=tasks;

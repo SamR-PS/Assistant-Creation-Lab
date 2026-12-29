@@ -33,14 +33,18 @@ async function start() {
   scopeNote.textContent = own ? 'Your schedule is visible to the administrator. Your work logs and briefings are private.'
     : 'Managing '+profiles.selectedOptions[0].text+'’s schedule. Changes are visible to them.';
   if (!own) {
-    for (const el of document.querySelectorAll('#records,#briefing,#priorityTab,[href="#records"],[href="#briefing"]')) el.remove();
+    for (const el of document.querySelectorAll('#records,#briefing,#priorityTab,#reminderSettings,[href="#records"],[href="#briefing"]')) el.remove();
     document.querySelector('#linked').style.display='none';
   }
   const result = await workspaceRequest('/tasks');
   if (!result.ok) throw Error();
   tasks.push(...await result.json());
+  window.daymarkUserId = identity;
   await loadScript('/static/app.js');
-  if (own) await loadScript('/static/records.js');
+  if (own) {
+    await loadScript('/static/records.js');
+    await loadScript('/static/notifications.js');
+  }
 }
 start().catch(()=>scopeNote.textContent='Could not load the schedule. Please reload.');
 window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});

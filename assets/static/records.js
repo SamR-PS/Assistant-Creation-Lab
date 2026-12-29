@@ -24,8 +24,11 @@
 
   function showFields() {
     const log = fields.kind.value === 'Work log';
+    const meeting = fields.kind.value === 'Meeting';
     $('#logFields').hidden = !log;
     $('#doneLabel').hidden = log;
+    $('#meetingFields').hidden = !meeting;
+    fields.time.required = meeting;
   }
 
   function edit(record) {
@@ -53,6 +56,7 @@
     records = [saved,...records.filter(r=>r.id!==saved.id)]
       .sort((a,b)=>b.day.localeCompare(a.day)||b.id-a.id);
     draw();
+    window.dispatchEvent(new Event('recordsChanged'));
   }
 
   fields.kind.onchange = showFields;
@@ -130,6 +134,7 @@
       const log = r.kind==='Work log';
       const follow = r.follow_up===selected;
       const meta = [r.kind,task.name,r.day];
+      if (r.time) meta.push(r.time);
       if (r.follow_up) meta.push('Follow up '+r.follow_up);
       if (log) meta.push(r.confirmed?'Confirmed':'Draft');
       if (!r.done && (follow || (!log && r.day===selected))) {

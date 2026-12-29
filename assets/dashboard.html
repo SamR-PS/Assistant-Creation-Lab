@@ -15,7 +15,7 @@
 <a href="/account" class="primary">My account</a></div>
 <p id="scope">Loading schedule…</p>
 <div class="line intro"><div><h1>Dashboard</h1><span id="today"></span></div>
-<button class="primary" id="add" data-icon="plus">Add task</button></div>
+<div class="intro-actions"><button class="secondary" id="reminderSettings" data-icon="bell">Reminders</button><button class="primary" id="add" data-icon="plus">Add task</button></div></div>
 <div class="layout">
 <section class="schedule">
 <div class="line"><h2 data-icon="calendar">Daily schedule</h2>
@@ -76,6 +76,21 @@
 </div><p role="alert"></p>
 <button type="button" id="linked">View linked records</button><div class="controls"><button type="button" id="cancel">Cancel</button><button class="primary">Save task</button></div>
 </form></dialog>
+<dialog id="reminderDialog" aria-labelledby="reminderTitle">
+<form id="reminderForm">
+<div class="line"><h2 id="reminderTitle">Reminder settings</h2><button type="button" aria-label="Close reminder settings" id="closeReminders">×</button></div>
+<p>Choose when Daymark should remind you on this device.</p>
+<label><input type="checkbox" name="workday"> Planned work day reminders</label>
+<label><input type="checkbox" name="due"> Target and due date reminders</label>
+<label><input type="checkbox" name="meetings"> Meeting reminders</label>
+<label>Minutes before a meeting<input name="meetingLead" type="number" min="0" max="1440" step="5" required></label>
+<label><input type="checkbox" name="daily"> Daily check-in reminder</label>
+<label>Daily check-in time<input name="checkinTime" type="time" required></label>
+<p class="reminder-help">Browser notifications need permission. Daymark must stay open to check reminder times; closing it pauses reminders.</p>
+<p id="notificationPermission" role="status"></p>
+<div class="controls"><button type="button" id="enableBrowserNotifications">Enable browser notifications</button><button class="primary">Save reminders</button></div>
+</form></dialog>
+<div id="reminderToast" role="status" aria-live="polite" hidden><div><strong></strong><span></span></div><button type="button" aria-label="Dismiss reminder">×</button></div>
 <dialog id="entry" aria-labelledby="entryTitle">
 <form id="entryForm">
   <div class="line"><h2 id="entryTitle">Add record</h2><button type="button" id="dismiss" aria-label="Close record">×</button></div>
@@ -84,6 +99,9 @@
     <option>Meeting</option><option>Event</option><option>Milestone</option><option>Action item</option><option>Work log</option>
   </select></label>
   <label>Title<input name="title" required maxlength="160"></label>
+  <div id="meetingFields" class="fields" hidden>
+    <label>Meeting time<input name="time" type="time"></label>
+  </div>
   <div class="fields">
     <label>Record date<input name="day" type="date" required></label>
     <label>Follow-up date<input name="follow_up" type="date"></label>
