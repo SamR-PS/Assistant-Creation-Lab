@@ -15,7 +15,17 @@
   layer.querySelector('.intro-scene').src = dark
     ? 'static/aster-intro-dark.jpg' : 'static/aster-intro-light.jpg';
   const symbol = layer.querySelector('.intro-symbol');
+  layer.addEventListener('pointermove', event => {
+    const x = event.clientX / Math.max(1,innerWidth) - .5;
+    const y = event.clientY / Math.max(1,innerHeight) - .5;
+    layer.style.setProperty('--scene-x', `${-x*20}px`);
+    layer.style.setProperty('--scene-y', `${-y*16}px`);
+    layer.style.setProperty('--pointer-x', `${event.clientX}px`);
+    layer.style.setProperty('--pointer-y', `${event.clientY}px`);
+  }, {passive:true});
   requestAnimationFrame(() => layer.classList.add('playing'));
+
+  setTimeout(() => layer.classList.add('symbol-formed'), 1600);
 
   setTimeout(() => {
     const destination = document.querySelector('header .logo svg');
@@ -27,6 +37,6 @@
       layer.style.setProperty('--end-scale', `${end.width/start.width}`);
     }
     layer.classList.add('departing');
-  }, 2900);
-  setTimeout(() => layer.remove(), 4200);
+  }, 3050);
+  setTimeout(() => layer.remove(), 4400);
 })();
