@@ -6,10 +6,10 @@
 <header><strong class="logo">Forma.</strong><nav></nav><button id="theme" aria-label="Dark mode"><svg viewBox="0 0 24 24"><path/></svg></button><button id="menu" hidden></button></header>
 <main class="login"><section class="panel">
 <h2>Welcome back</h2><p>Sign in to your private workspace.</p>
-<form id="login">
+<form id="login" method="post">
 <label>Username<input name="username" required autocomplete="username" autocapitalize="none"></label>
 <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
 <label><input type="checkbox" name="remember"> Remember me for 30 days</label>
 <button class="button">Sign in</button></form>
-<p role="alert"></p><small>Need access? Ask the administrator for a username or a password reset.</small>
+<p role="alert"></p><p><a href="/forgot">Forgot password?</a></p><small>Need access? Ask the administrator for a username or a password reset.</small>
 </section></main><script src="/js/main.js"></script><script src="/account.js"></script></html>

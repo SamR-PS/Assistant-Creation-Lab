@@ -1,3 +1,4 @@
+import {ready,address,ensureRecovery,recovery} from './recovery.js';
 import schema from './migrations/0001.sql';
 import {hash, hex, passwordDigest, random} from './security.mjs';
 import {planner} from './planner.js';
@@ -10,7 +11,7 @@ const validName = name => /^[a-z0-9_-]{3,32}$/.test(name);
 const digest = async text => hex(await hash(text));
 const equal = (a,b) => crypto.subtle.timingSafeEqual(new TextEncoder().encode(a),new TextEncoder().encode(b));
 
-async function handle(req,env) {
+async function handle(req,env,ctx) {
   const url = new URL(req.url), path = url.pathname;
   const query = (sql,...args) => env.DB.prepare(sql).bind(...args);
   const now = Date.now();
@@ -23,6 +24,7 @@ async function handle(req,env) {
   if (!data || typeof data!=='object' || Array.isArray(data)) fail(400,'Invalid request');
   const asset = file => env.ASSETS.fetch(new URL(file,url));
   if (!write && ['/css/style.css','/js/main.js','/account.js','/account.css'].includes(path)) return asset(path);
+  if (!write && ['/forgot','/reset'].includes(path)) return asset(path+'.html');
   const cookie = req.headers.get('Cookie')?.match(/(?:^|; *)__Host-forma=([a-f0-9]{64})(?:;|$)/)?.[1];
   const token = await digest(cookie||'');
   const login = path==='/login';
@@ -94,6 +96,10 @@ async function handle(req,env) {
     await query('DELETE FROM sessions WHERE token=?',token).run();
     return setCookie(json({next:'/login'}),'',0);
   }
+  if (write && ['/forgot','/reset'].includes(path)) {
+    await ensureRecovery(query);
+    return recovery({path,env,ctx,session,query,data,fail,json,req});
+  }
   const page = ['/', '/dashboard','/daymark.html','/account'].includes(path) && !write;
   if (!session) {
     if (page) return redirect('/login');
@@ -102,7 +108,13 @@ async function handle(req,env) {
   const {id,admin,temporary} = session;
   if (req.headers.has("X-Workspace") && req.headers.get("X-Workspace")!==String(id)) fail(409,"Account changed.");
   if (path==='/account' && !write) return asset('/account.html');
-  if (path==='/me' && !write) return json({id,username:session.username,admin,temporary});
+  if (['/me','/profiles','/email','/verify','/password'].includes(path)) await ensureRecovery(query);
+  if (path==='/me' && !write) {
+    const contact=await query('SELECT email,verified FROM recovery WHERE uid=?',id).first();
+    return json({id,username:session.username,admin,temporary,mailReady:ready(env),...contact});
+  }
+  if (write && ['/email','/verify'].includes(path))
+    return recovery({path,env,ctx,session,query,data,fail,json,req});
   if (path==='/password' && write) {
     if (typeof data.password!=='string' || data.password.length<8 || data.password.length>256 ||
         data.password===data.current) fail(400,'Choose a different password of 8–256 characters.');
@@ -112,7 +124,7 @@ async function handle(req,env) {
     const result = await env.DB.batch([
       query('UPDATE users SET salt=?,digest=?,temporary=0 WHERE id=? AND digest=?',
         salt,await passwordDigest(data.password,salt),id,session.digest),
-      query('DELETE FROM sessions WHERE user_id=?',id)
+      query('DELETE FROM sessions WHERE user_id=?',id),query('UPDATE recovery SET code=NULL WHERE uid=?',id)
     ]);
     if (!result[0].meta.changes) fail(409,'Please sign in again.');
     return setCookie(json({next:'/login'}),'',0);
@@ -135,17 +147,19 @@ async function handle(req,env) {
       const key = await passwordDigest(password,salt);
       if (data.action==='create') {
         if (!validName(username)) fail(400,'Use 3–32 letters, digits, underscores or hyphens.');
+        const email=data.email ? address(data.email,fail) : null;
         const added = await query('INSERT OR IGNORE INTO users(username,salt,digest) VALUES(?,?,?)',username,salt,key).run();
         if (!added.meta.changes) fail(409,'Username already exists.');
+        if (email) await query('INSERT INTO recovery(uid,email) VALUES(?,?)',added.meta.last_row_id,email).run();
       } else {
         if (!await query('SELECT id FROM users WHERE id=? AND admin=0',uid).first()) fail(404,'Unknown profile.');
         await env.DB.batch([query('UPDATE users SET salt=?,digest=?,temporary=1 WHERE id=?',salt,key,uid),
-          query('DELETE FROM sessions WHERE user_id=?',uid)]);
+          query('DELETE FROM sessions WHERE user_id=?',uid),query('UPDATE recovery SET code=NULL WHERE uid=?',uid)]);
       }
       return json({password});
     }
     if (!['disable','enable','remove'].includes(data.action) || uid===id || !Number.isSafeInteger(uid)) fail(400,'Invalid profile change.');
-    const statements = [query('DELETE FROM sessions WHERE user_id=?',uid)];
+    const statements = [query('DELETE FROM sessions WHERE user_id=?',uid),query('UPDATE recovery SET code=NULL WHERE uid=?',uid)];
     if (data.action==='remove') {
       statements.push(query('DELETE FROM records WHERE task_id IN (SELECT id FROM tasks WHERE owner=?)',uid),
         query('DELETE FROM tasks WHERE owner=?',uid),query('DELETE FROM briefs WHERE owner=?',uid),
@@ -169,13 +183,14 @@ async function handle(req,env) {
 }
 
 export default {
-  async fetch(req,env) {
+  async fetch(req,env,ctx) {
     let result;
-    try { result = await handle(req,env); }
+    try { result = await handle(req,env,ctx); }
     catch (error) {
       result = error instanceof Response ? error : json({error:'Request failed.'},{status:500});
     }
     const response = new Response(result.body,result);
+    response.headers.set('Referrer-Policy','no-referrer');
     response.headers.set('Cache-Control','private, no-store');
     response.headers.set('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'");
     response.headers.set('X-Content-Type-Options','nosniff');

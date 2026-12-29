@@ -1,5 +1,7 @@
 const el = selector=>document.querySelector(selector);
 let user;
+const resetToken = location.hash.slice(1);
+if (el('#reset')) history.replaceState(null,'','/reset');
 async function api(path, data) {
   const headers = {'Content-Type':'application/json'};
   if (user) headers['X-Workspace']=String(user.id);
@@ -33,7 +35,7 @@ function row(parent,text) {
 }
 async function change(data) {
   const result = await api('profiles',data);
-  el('output').textContent=result.password ? 'Temporary password for '+data.username+' — '+result.password : '';
+  el('output').textContent=result.password ? 'Share this once privately. They must change it at first login. Temporary password for '+data.username+' — '+result.password : '';
   await list();
 }
 async function list() {
@@ -60,10 +62,19 @@ for (const form of document.forms) form.onsubmit=event=>{
   event.preventDefault();
   const data=Object.fromEntries(new FormData(form));
   run(async()=>{
+    if (form.id==='reset') data.token=resetToken;
+    if (form.id==='verify') data.email=el('#email [name=email]').value;
     if (form.id==='create') {
       await change({...data,action:'create'});
     } else {
-      await api(form.id,{...data,remember:!!data.remember});
+      const result=await api(form.id,{...data,remember:!!data.remember});
+      if(form.id==='email') {
+        form.elements.current.value='';
+        el('#verify').hidden=false;
+        el('#mailStatus').textContent=result.message;
+        return;
+      }
+      if(form.id==='forgot') el('[role=status]').textContent=result.message;
     }
     form.reset();
   });
@@ -77,6 +88,14 @@ if (el('#logout')) run(async()=>{
     return;
   }
   el('#links').hidden=false;
+  el('#recovery').hidden=false;
+  el('#email [name=email]').value=user.email||'';
+  el('#mailStatus').textContent=!user.mailReady
+    ? (user.admin?'To enable email, configure BREVO_API_KEY and MAIL_FROM in Cloudflare.':'Email is not enabled yet. Contact the owner for help.')
+    : user.verified?'Verified. Sending a code will replace your recovery address and require verification again.'
+    :'Verify your address to receive password reset links.';
+  el('#email').hidden=!user.mailReady;
+  el('#verify').hidden=!user.mailReady||!user.email||!!user.verified;
   if (user.admin) {
     el('#admin').hidden=false;
     await list();

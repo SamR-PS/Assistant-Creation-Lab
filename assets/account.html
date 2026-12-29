@@ -6,13 +6,22 @@
 <div class="panel"><div class="row"><h2 id="name">Account</h2><button class="button" id="logout">Sign out</button></div>
 <p id="message"></p><div id="links" hidden><a href="/">Forma</a> · <a href="/dashboard">My Daymark schedule ↗</a></div>
 <p role="alert"></p></div>
-<div id="admin" class="panel" hidden><h3>Profiles</h3>
-<p>Each username gets a schedule you can manage. Work logs and briefings stay private.</p>
-<form id="create"><label>New username<input name="username" pattern="[A-Za-z0-9_\-]{3,32}" required autocomplete="off"></label>
-<button class="button">Create profile</button></form>
+<div id="admin" class="panel" hidden><h3>Owner settings</h3>
+<p>Add a regular user with their own password and schedule. Only you can manage profiles. Work logs and briefings stay private.</p>
+<form method="post" id="create"><label>New username<input name="username" pattern="[A-Za-z0-9_\-]{3,32}" required autocomplete="off"></label>
+<label>Recovery email (optional)<input type="email" name="email" maxlength="254" autocomplete="off"></label>
+<button class="button">Add user</button></form>
 <output></output><div id="people"></div></div>
+<div class="panel" id="recovery" hidden><h3>Recovery email</h3>
+<p id="mailStatus"></p>
+<form method="post" id="email">
+<label>Email address<input type="email" name="email" maxlength="254" autocomplete="email" required></label>
+<label>Current password<input type="password" name="current" autocomplete="current-password" required></label>
+<button class="button">Send verification code</button></form>
+<form method="post" id="verify" hidden><label>Verification code<input name="code" autocomplete="one-time-code" required></label>
+<button class="button">Verify email</button></form></div>
 <div class="panel"><h3>Change password</h3>
-<form id="password">
+<form method="post" id="password">
 <label>Current or temporary password<input type="password" name="current" required autocomplete="current-password"></label>
 <label>New password · at least 8 characters<input type="password" name="password" minlength="8" maxlength="256" required autocomplete="new-password"></label>
 <button class="button">Save and sign out everywhere</button></form></div>
