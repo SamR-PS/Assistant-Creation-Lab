@@ -25,7 +25,15 @@ async function handle(req,env) {
   if (!write && ['/css/style.css','/js/main.js','/account.js','/account.css'].includes(path)) return asset(path);
   const cookie = req.headers.get('Cookie')?.match(/(?:^|; *)__Host-forma=([a-f0-9]{64})(?:;|$)/)?.[1];
   const token = await digest(cookie||'');
-  const session = cookie && await query(`SELECT users.*,expires,remembered FROM sessions
+  const login = path==='/login';
+  const fresh = login && (!await query("SELECT name FROM sqlite_master WHERE type='table' AND name='users'").first()
+    || !await query('SELECT id FROM users LIMIT 1').first());
+  const setupIssue = !env.OWNER_SETUP_KEY
+    ? 'Set OWNER_SETUP_KEY as a Production runtime secret in Cloudflare and deploy.'
+    : env.OWNER_SETUP_KEY.length<24 || env.OWNER_SETUP_KEY.length>256
+      ? 'Set OWNER_SETUP_KEY to 24–256 characters in Cloudflare and deploy.'
+      : '';
+  const session = !fresh && cookie && await query(`SELECT users.*,expires,remembered FROM sessions
     JOIN users ON users.id=user_id WHERE token=? AND expires>? AND disabled=0`,token,now).first();
   const setCookie = (response,value,age) => {
     response.headers.set('Set-Cookie','__Host-forma='+value+'; Secure; HttpOnly; SameSite=Lax; Path=/'+
@@ -33,13 +41,24 @@ async function handle(req,env) {
     return response;
   };
   const username = String(data.username||'').trim().toLowerCase();
-  if (path==='/login' && !write) return session ? redirect(session.temporary?'/account':'/') : asset('/login.html');
-  if (path==='/login' && req.method==='POST') {
-    // Only a valid runtime setup key may initialize a fresh D1 binding.
-    const setup = username==='owner' && typeof data.password==='string' &&
-      env.OWNER_SETUP_KEY?.length>=24 && equal(await digest(data.password),await digest(env.OWNER_SETUP_KEY));
-    if (!await query("SELECT name FROM sqlite_master WHERE type='table' AND name='users'").first()) {
-      if (!setup) fail(401,'Invalid username or password.');
+  if (login && !write) {
+    if (session) return redirect(session.temporary?'/account':'/');
+    const page = await asset('/login.html');
+    if (!fresh) return page;
+    const html = (await page.text())
+      .replace('Welcome back','Set up Forma')
+      .replace('Sign in to your private workspace.',setupIssue || 'Enter your Cloudflare OWNER_SETUP_KEY as the temporary password.')
+      .replace('name="username"', 'name="username" value="owner" readonly')
+      .replace('autocomplete="current-password"', 'autocomplete="off" maxlength="256"')
+      .replace('>Sign in</button>', '>Create owner account</button>');
+    return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}});
+  }
+  if (login && req.method==='POST') {
+    if (fresh) {
+      if (setupIssue) fail(503,setupIssue);
+      if (username!=='owner' || typeof data.password!=='string' ||
+          !equal(await digest(data.password),await digest(env.OWNER_SETUP_KEY)))
+        fail(401,'Owner setup failed. Use the exact Production setup key, or replace it in Cloudflare and deploy again.');
       const statements = schema.split(';').map(sql=>sql.trim()).filter(Boolean);
       await env.DB.batch(statements.map(sql=>env.DB.prepare(sql.replace(
         /^CREATE (TABLE|INDEX) /,'CREATE $1 IF NOT EXISTS '))));
@@ -53,7 +72,7 @@ async function handle(req,env) {
       fail(401,'Invalid username or password.');
     // An empty database stays locked until the operator adds a runtime secret.
     // The conditional INSERT prevents concurrent claims or an existing owner reset.
-    if (setup && !await query('SELECT id FROM users LIMIT 1').first()) {
+    if (fresh) {
       const salt = random();
       const key = await passwordDigest(data.password,salt);
       await query(`INSERT INTO users(username,salt,digest,admin)
