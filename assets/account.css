@@ -22,3 +22,14 @@ label:has(+.password-field){margin-bottom:6px}
   position:absolute;right:5px;top:50%;transform:translateY(-50%);
   padding:8px 10px;background:var(--wash);color:var(--blue);font-size:14px;
 }
+@media(max-width:520px){
+  .account{width:calc(100% - 28px);margin:14px auto}
+  .login .panel{width:calc(100% - 28px);margin:12px auto;padding:22px 18px;border-radius:22px}
+  .panel{padding:20px 17px;border-radius:20px}
+  .panel h2{font-size:clamp(25px,7vw,32px)}
+  .panel h3{font-size:21px}
+  .row{align-items:flex-start}
+  .row>*{min-width:0;max-width:100%}
+  input:not([type=checkbox]){min-height:46px}
+  .panel button{min-height:44px}
+}

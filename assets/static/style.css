@@ -139,3 +139,29 @@ body:has(#tracker:target) nav a[href="#tracker"],body:has(#records:target) nav a
 @media(max-width:780px){nav a{display:none}}
 nav a.brand{display:flex;border:0;padding:0;color:white}nav .brand strong{margin:0}nav .brand svg{display:block}
 @media(max-width:1090px){nav .brand span{display:none}}
+/* Phone layout: keep section links reachable in a compact scrollable header. */
+@media(max-width:650px){
+  body{overflow-x:hidden}
+  nav{width:100%;height:60px;gap:15px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap;padding:0 4%;}
+  nav::-webkit-scrollbar{display:none}
+  nav a{display:flex;flex:0 0 auto;font-size:13px;padding:3px 2px 0}
+  nav a.brand{position:sticky;left:0;z-index:1;background:#14233c;padding-right:4px}
+  .avatar{flex:0 0 36px;margin-left:2px}
+  main{width:92%}
+  .intro{gap:12px;align-items:flex-start}
+  .intro h1{font-size:28px}
+  .intro>.primary{flex:0 0 auto;padding:11px 13px}
+  .layout{grid-template-columns:minmax(0,1fr);gap:14px}
+  section,dialog{padding:16px;border-radius:15px}
+  #week{gap:4px;margin:16px 0 10px}
+  #week button{min-width:0;padding:9px 0 12px;font-size:11px}
+  .fields{grid-template-columns:minmax(0,1fr);gap:0}
+  dialog{width:calc(100% - 24px);max-height:calc(100svh - 24px);overflow-y:auto}
+  dialog .line{gap:8px}
+  label input:not([type=checkbox]),label select{min-height:44px;padding:9px}
+  .scroll{max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .controls{flex-wrap:wrap}
+  #tracker>.line{align-items:flex-start;flex-wrap:wrap}
+  #tracker select{max-width:100%;min-height:42px}
+  .record{flex-wrap:wrap}
+}
