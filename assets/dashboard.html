@@ -8,7 +8,7 @@
 <a class="brand" href="/" aria-label="Back to Aster portfolio"><strong class="brand-lockup"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2.5 23.7 16.3 37.5 20 23.7 23.7 20 37.5 16.3 23.7 2.5 20 16.3 16.3Z"/></svg><span class="brand-name">Daymark</span><small>by Aster</small></strong></a><a href="/" class="portfolio-link">Portfolio</a>
 <a href="#" data-icon="grid">Dashboard</a><a href="#tracker" data-icon="list">Task tracker</a>
 <a href="#records" data-icon="book">Records</a><a href="#briefing" data-icon="paper">Briefing</a>
-<a href="#assistant" data-icon="spark">Assistant</a><a href="#content-calendar" data-icon="paper">Content</a>
+<a href="#assistant" data-icon="spark">Astra</a><a href="#content-calendar" data-icon="paper">Content</a>
 <a href="/account" class="avatar" aria-label="Account">⚙</a>
 </nav></header>
 <main>
@@ -17,16 +17,17 @@
 <p id="scope">Loading schedule…</p>
 <div class="line intro"><div><h1>Dashboard</h1><span id="today"></span></div>
 <div class="intro-actions"><button class="secondary" id="reminderSettings" data-icon="bell">Reminders</button><button class="primary" id="add" data-icon="plus">Add task</button></div></div>
-<section id="assistant" class="assistant-panel">
+<button id="assistantLauncher" class="assistant-launcher" type="button" aria-label="Open Astra assistant" aria-expanded="false"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 28.7 19.3 45 24l-16.3 4.7L24 45l-4.7-16.3L3 24l16.3-4.7Z"/><circle cx="36" cy="11" r="2"/></svg><span>Astra</span></button>
+<section id="assistant" class="assistant-panel" aria-label="Astra assistant" hidden>
  <div class="line"><div><h2 data-icon="spark">Daymark assistant</h2><p class="subtle">Check your schedule, ask a question or draft a plan.</p></div><span id="assistantState" class="assistant-state">Checking AI setup…</span></div>
  <div class="assistant-tools">
   <button id="reviewDay">Selected day</button><button id="reviewDeadlines">Upcoming deadlines</button>
   <button id="reviewWeek">Week ahead</button>
  </div>
  <p id="scheduleAnswer" role="status" hidden></p>
- <label for="assistantRequest">Ask Daymark</label>
+<label for="assistantRequest">Message Astra</label>
  <textarea id="assistantRequest" rows="2" maxlength="4000" placeholder="Example: Finish the biology report by Thursday, work on it in two 45-minute blocks, and keep Wednesday afternoon free for my meeting."></textarea>
- <div class="line assistant-submit"><small id="aiNotice">Schedule summaries run on this device. AI requests share your prompt, tasks, records and planning feedback with Cloudflare Workers AI.</small><button id="askAI" disabled>Ask AI</button><button disabled id="makePlan" class="primary">Draft my plan</button></div>
+ <div class="line assistant-submit"><small id="aiNotice">Schedule summaries run on this device. AI requests share your prompt, tasks, records and planning feedback with Cloudflare Workers AI.</small><button id="askAI" disabled>Ask Astra</button><button disabled id="makePlan" class="primary">Draft a plan</button></div>
  <p id="assistantMessage" role="status"></p>
  <div id="planDraft" hidden><h3>Review draft</h3><p id="planSummary"></p><div id="planItems"></div>
   <div class="controls"><button id="rejectPlan" type="button">Discard</button><button id="approvePlan" class="primary" type="button">Add selected tasks to Daymark</button></div>
@@ -161,6 +162,12 @@
 <div class="controls"><button type="button" id="enableBrowserNotifications">Enable browser notifications</button><button class="primary">Save reminders</button></div>
 </form></dialog>
 <div id="reminderToast" role="status" aria-live="polite" hidden><div><strong></strong><span></span></div><button type="button" aria-label="Dismiss reminder">×</button></div>
+<dialog id="daymarkTour" class="tour-dialog" aria-labelledby="tourTitle">
+ <form method="dialog"><div class="line"><span class="tour-symbol" aria-hidden="true">✦</span><span id="tourStep" class="subtle"></span></div>
+  <h2 id="tourTitle"></h2><p id="tourBody"></p><div class="tour-dots" id="tourDots" aria-label="Tutorial progress"></div>
+  <div class="controls"><button id="tourSkip" type="button">Skip</button><button id="tourBack" type="button">Back</button><button id="tourNext" class="primary" type="button">Next</button></div>
+ </form>
+</dialog>
 <dialog id="entry" aria-labelledby="entryTitle">
 <form id="entryForm">
   <div class="line"><h2 id="entryTitle">Add record</h2><button type="button" id="dismiss" aria-label="Close record">×</button></div>

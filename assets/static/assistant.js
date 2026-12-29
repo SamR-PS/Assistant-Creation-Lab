@@ -2,6 +2,7 @@
   const $=selector=>document.querySelector(selector);
   const root=$('#assistant');
   if(!root) return;
+  const launcher=$('#assistantLauncher');
   const request=(url,options={})=>window.daymarkRequest?window.daymarkRequest(url,options):fetch(url,options);
   const state=$('#assistantState'), message=$('#assistantMessage'), draft=$('#planDraft');
   const input=$('#assistantRequest'), itemsRoot=$('#planItems');
@@ -13,6 +14,21 @@
     try{await request('/assistant/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({choice,details})});}catch{}
   };
   const answer=$('#scheduleAnswer'), ask=$('#askAI'), make=$('#makePlan');
+  launcher.onclick=()=>{
+    root.hidden=!root.hidden;
+    launcher.setAttribute('aria-expanded',String(!root.hidden));
+    launcher.setAttribute('aria-label',root.hidden?'Open Astra assistant':'Close Astra assistant');
+    if(!root.hidden) input.focus();
+  };
+  document.querySelector('nav a[href="#assistant"]')?.addEventListener('click',event=>{
+    event.preventDefault();
+    root.hidden=false;
+    launcher.setAttribute('aria-expanded','true');
+    input.focus();
+  });
+  root.querySelector('.line').insertAdjacentHTML('beforeend','<button id="closeAstra" type="button" aria-label="Close Astra">×</button>');
+  $('#closeAstra').onclick=()=>{root.hidden=true;launcher.setAttribute('aria-expanded','false');launcher.setAttribute('aria-label','Open Astra assistant');launcher.focus();};
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!root.hidden){root.hidden=true;launcher.setAttribute('aria-expanded','false');launcher.focus();}});
   const context=()=>({today:iso(new Date()),selected:window.daymarkDate||today});
   function show(text){
     answer.hidden=false;
@@ -143,4 +159,28 @@
     draft.hidden=true;plan=[];baseline=[];message.textContent='Draft discarded.';
   };
   check();
+})();
+
+(() => {
+ const tour=document.querySelector('#daymarkTour');
+ if(!tour)return;
+ const steps=[
+  ['Welcome to Daymark','Your personal workspace for tasks, plans, meetings and projects. This quick tour takes about a minute.'],
+  ['Your calendar','Switch between day, week, month, quarter and year. Select a date to focus it. Drag a task to reschedule it.'],
+  ['Tasks and priorities','Use Add task to save due dates, planned work, time estimates and project links. Daily priorities gather the items that need attention.'],
+  ['Meetings and records','Open Records to add meetings, events, checklists, follow-ups and work logs. Confirmed work logs can feed your weekly briefing.'],
+  ['Astra is here when you need it','Use the floating star button to open Astra. Ask about your schedule or request a plan. Review suggestions before adding them.']
+ ];
+ let index=0;
+ const title=tour.querySelector('#tourTitle'),body=tour.querySelector('#tourBody'),step=tour.querySelector('#tourStep'),dots=tour.querySelector('#tourDots'),back=tour.querySelector('#tourBack'),next=tour.querySelector('#tourNext');
+ function render(){
+  title.textContent=steps[index][0];body.textContent=steps[index][1];step.textContent=`${index+1} of ${steps.length}`;
+  back.disabled=index===0;next.textContent=index===steps.length-1?'Finish':'Next';dots.replaceChildren();
+  steps.forEach((_,i)=>{const dot=document.createElement('span');dot.className=i===index?'current':'';dots.append(dot);});
+ }
+ function close(){localStorage.setItem('daymark-tour-complete','yes');tour.close();}
+ back.onclick=()=>{index=Math.max(0,index-1);render();};
+ next.onclick=()=>{if(index===steps.length-1)return close();index++;render();};
+ document.querySelector('#tourSkip').onclick=close;
+ if(!localStorage.getItem('daymark-tour-complete')){render();tour.showModal();}
 })();

@@ -34,7 +34,7 @@ async function start() {
   scopeNote.textContent = own ? 'Your schedule is visible to the administrator. Your work logs and briefings are private.'
     : 'Managing '+profiles.selectedOptions[0].text+'’s schedule. Changes are visible to them.';
   if (!own) {
-    for (const el of document.querySelectorAll('#records,#briefing,#assistant,#content-calendar,#daymarkWidgets,#priorityTab,#reminderSettings,[href="#records"],[href="#briefing"],[href="#assistant"],[href="#content-calendar"]')) el.remove();
+    for (const el of document.querySelectorAll('#records,#briefing,#assistant,#assistantLauncher,#content-calendar,#daymarkWidgets,#priorityTab,#reminderSettings,[href="#records"],[href="#briefing"],[href="#assistant"],[href="#content-calendar"]')) el.remove();
     document.querySelector('#linked').style.display='none';
   }
   const result = await workspaceRequest('/tasks');
