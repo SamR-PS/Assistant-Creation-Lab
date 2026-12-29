@@ -111,3 +111,31 @@ if (el('#logout')) run(async()=>{
   }
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+
+// Keep the same input so password managers and the caret survive toggling.
+for (const input of document.querySelectorAll('input[type=password]')) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'password-field';
+  const label = input.closest('label');
+  input.id = 'field-'+input.name;
+  label.htmlFor = input.id;
+  label.after(wrapper);
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.setAttribute('aria-controls',input.id);
+  function reveal(visible) {
+    input.type = visible ? 'text' : 'password';
+    toggle.textContent = visible ? 'Hide' : 'Show';
+    toggle.setAttribute('aria-label',toggle.textContent+' '+label.textContent.split(' ·')[0].toLowerCase());
+  }
+  wrapper.append(input,toggle);
+  reveal(false);
+  toggle.addEventListener('click',()=>{
+    const start=input.selectionStart, end=input.selectionEnd;
+    reveal(input.type==='password');
+    input.focus({preventScroll:true});
+    input.setSelectionRange(start,end);
+  });
+  input.form.addEventListener('submit',()=>reveal(false));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) reveal(false);});
+}
