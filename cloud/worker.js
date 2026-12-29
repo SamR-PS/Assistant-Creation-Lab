@@ -85,8 +85,8 @@ async function handle(req,env) {
   if (path==='/account' && !write) return asset('/account.html');
   if (path==='/me' && !write) return json({id,username:session.username,admin,temporary});
   if (path==='/password' && write) {
-    if (typeof data.password!=='string' || data.password.length<12 || data.password.length>256 ||
-        data.password===data.current) fail(400,'Choose a different password of 12–256 characters.');
+    if (typeof data.password!=='string' || data.password.length<8 || data.password.length>256 ||
+        data.password===data.current) fail(400,'Choose a different password of 8–256 characters.');
     if (typeof data.current!=='string' || !equal(await passwordDigest(data.current,session.salt),session.digest))
       fail(403,'Current password is incorrect.');
     const salt = random();
