@@ -2,11 +2,6 @@
   const layer = document.querySelector('#asterIntro');
   if (!layer) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return layer.remove();
-  try {
-    if (sessionStorage.getItem('aster-intro-seen') === 'yes') return layer.remove();
-    sessionStorage.setItem('aster-intro-seen','yes');
-  } catch {}
-
   const canvas = layer.querySelector('.intro-canvas');
   const ctx = canvas.getContext('2d');
   const dpr = Math.min(devicePixelRatio || 1,1.5);
