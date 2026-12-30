@@ -413,3 +413,9 @@ html[data-theme=dark] .task-controls .danger{background:#492927;color:#ffc4bd}
 .beta-draft .controls{justify-content:flex-end;margin-top:12px}
 #assistantMessage{min-height:1.3em}
 @media(max-width:650px){.beta-fields{grid-template-columns:minmax(0,1fr)}.beta-fields .wide{grid-column:auto}.assistant-mode{width:max-content}.beta-draft{padding:11px}}
+
+.beta-guidance{margin:7px 0 4px;color:var(--muted);font-size:11px;line-height:1.5}
+.beta-draft label{margin:0;font-size:12px;color:var(--muted)}
+.beta-draft input,.beta-draft select,.beta-draft textarea{width:100%;margin-top:5px}
+.beta-draft .wide{grid-column:1/-1}
+@media(max-width:650px){.beta-fields{grid-template-columns:minmax(0,1fr)}.beta-fields .wide{grid-column:auto}.assistant-mode{width:max-content}.beta-draft{padding:11px}}

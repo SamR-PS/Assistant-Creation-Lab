@@ -33,8 +33,8 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
     }
     if (method==='GET' && !key) {
       const sql = task ? 'SELECT id,body FROM tasks WHERE owner=? ORDER BY json_extract(body,"$.due"),id'
-        : 'SELECT r.id,r.body FROM records r JOIN tasks t ON t.id=r.task_id WHERE t.owner=? ORDER BY json_extract(r.body,"$.day") DESC,r.id DESC';
-      return json((await query(sql,owner).all()).results.map(unpack));
+        : 'SELECT r.id,r.body FROM records r LEFT JOIN tasks t ON t.id=r.task_id WHERE t.owner=? OR json_extract(r.body,"$.owner")=? ORDER BY json_extract(r.body,"$.day") DESC,r.id DESC';
+      return json((await query(...(task?[sql,owner]:[sql,owner,owner])).all()).results.map(unpack));
     }
     if (method!==(key?'PUT':'POST')) fail(405,'Unsupported method');
     let value, result;
@@ -62,7 +62,8 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
         : query('INSERT INTO tasks(owner,body) VALUES(?,?) RETURNING id',owner,body)).first();
     } else {
       const {task_id,title,kind,day:date,follow_up,time='',notes='',submission_status='',grade='',feedback=''} = d;
-      if (!Number.isInteger(task_id) || !text(title,160) || !day(date) ||
+      const standalone=['Meeting','Event'].includes(kind)&&task_id==null;
+      if ((!standalone&&(!Number.isSafeInteger(task_id)||task_id<=0)) || !text(title,160) || !day(date) ||
           (follow_up && (!day(follow_up) || follow_up<date)) ||
           !['Meeting','Event','Action item','Milestone','Submission','Outcome review','Work log'].includes(kind) ||
           typeof notes!=='string'||notes.length>3000||typeof grade!=='string'||grade.length>120||
@@ -70,7 +71,7 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
       if (['Meeting','Event'].includes(kind) && time && (typeof time!=='string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))) invalid();
       if (kind==='Submission' && !['Planned','Submitted','Returned','Needs revision'].includes(submission_status)) invalid();
       const log = kind==='Work log';
-      value = {task_id,title,kind,day:date,follow_up:follow_up||'',time:['Meeting','Event'].includes(kind)?time:'',
+      value = {task_id:standalone?null:task_id,owner:id,title,kind,day:date,follow_up:follow_up||'',time:['Meeting','Event'].includes(kind)?time:'',
         notes:notes.trim(),submission_status:kind==='Submission'?submission_status:'',grade:grade.trim(),feedback:feedback.trim(),
         done:!log && d.done===true,confirmed:log && d.confirmed===true};
       if (log) {
@@ -81,10 +82,10 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
         }
         if (!logFields.some(k=>value[k])) invalid();
       }
-      if (!await query('SELECT id FROM tasks WHERE owner=? AND id=?',id,task_id).first()) fail(404,'Unknown task.');
+      if (!standalone && !await query('SELECT id FROM tasks WHERE owner=? AND id=?',id,task_id).first()) fail(404,'Unknown task.');
       const body = JSON.stringify(value);
-      result = await (key ? query('UPDATE records SET body=?,task_id=? WHERE id=? AND task_id IN (SELECT id FROM tasks WHERE owner=?) RETURNING id',body,task_id,key,id)
-        : query('INSERT INTO records(task_id,body) VALUES(?,?) RETURNING id',task_id,body)).first();
+      result = await (key ? query('UPDATE records SET body=?,task_id=? WHERE id=? AND (task_id IN (SELECT id FROM tasks WHERE owner=?) OR json_extract(body,"$.owner")=?) RETURNING id',body,value.task_id,key,id,id)
+        : query('INSERT INTO records(task_id,body) VALUES(?,?) RETURNING id',value.task_id,body)).first();
     }
     if (!result) fail(404,'Unknown item.');
     return json({...value,id:result.id});

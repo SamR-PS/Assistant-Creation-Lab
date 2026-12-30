@@ -64,40 +64,92 @@
       if(ampm){if(h<1||h>12)throw Error('That time doesn’t look valid.');if(ampm==='pm'&&h!==12)h+=12;if(ampm==='am'&&h===12)h=0;}
       return {value:String(h).padStart(2,'0')+':'+String(min).padStart(2,'0'),display:String(h).padStart(2,'0')+':'+String(min).padStart(2,'0'),raw:match[0]};});
   }
-  function parseEvent(text){
-    const date=parseDate(text);if(!date)throw Error('Add a date such as “January 12, 2027,” “tomorrow,” or “next Tuesday.”');
-    const times=parseTimes(text);if(!times.length)throw Error('Add a start time, including AM or PM (for example, “8 in the morning”).');
-    const start=times[0];
-    const clause=text.match(/\b(?:i(?:'ll| will) be doing|i(?:'m| am) going to|i(?:'ll| will) be|i(?:'m| am)|i(?:'ll| will))\s+(.+)/i);
-    let title=(clause?clause[1]:text).replace(/\b(?:and\s+)?(?:it(?:'s| is)\s+)?(?:at\s+)?this time\b/gi,' ');
-    for(const tm of times)title=title.replace(tm.raw,' ');
-    title=title.replace(/\b(?:on\s+)?(?:today|tomorrow|next\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi,' ')
-      .replace(/\b(?:on\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+20\d{2})?\b/gi,' ')
-      .replace(/\b(?:on\s+)?\d{1,2}(?:st|nd|rd|th)?\s+of\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)(?:,?\s+20\d{2})?\b/gi,' ')
-      .replace(/\b20\d{2}-\d{1,2}-\d{1,2}\b/g,' ').replace(/\b(?:around|about|and|then|on|at|today|tomorrow)\b/gi,' ')
-      .replace(/\b(?:and\s+)?(?:i(?:'ll| will) be back|i(?:'ll| will) return|back around|until|through)\b.*$/i,' ')
-      .replace(/[,.!?;:]+/g,' ').replace(/\s+/g,' ').trim();
-    if(!title)throw Error('Tell me what you’ll be doing so I can name the event.');
-    const kind=/\b(meet|meeting|call|appointment|conference)\b/i.test(title)?'Meeting':'Event';
-    const notes=['From your message: '+text.trim(),times[1]?'End time: '+times[1].display:''].filter(Boolean).join('\n');
-    return {kind,title:title[0].toUpperCase()+title.slice(1),day:date.value,time:start.value,notes,explanation:'Check the date and time, choose a task to link, then save.'};
+  function dateMentions(text){
+    const names=monthNames.join('|'), days='sunday|monday|tuesday|wednesday|thursday|friday|saturday';
+    const patterns=[/\b20\d{2}-\d{1,2}-\d{1,2}\b/gi,
+      new RegExp('\\b(?:'+names+')\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+20\\d{2})?\\b','gi'),
+      new RegExp('\\b\\d{1,2}(?:st|nd|rd|th)?\\s+of\\s+(?:'+names+')(?:,?\\s+20\\d{2})?\\b','gi'),
+      new RegExp('\\b(?:today|tomorrow|next\\s+)?(?:'+days+')\\b','gi'),/\b(?:today|tomorrow)\b/gi];
+    const found=[];for(const pattern of patterns)for(const m of text.matchAll(pattern)){
+      if(!found.some(item=>item.start===m.index)){const date=parseDate(m[0]);if(date)found.push({start:m.index,end:m.index+m[0].length,text:m[0],day:date.value});}}
+    return found.sort((a,b)=>a.start-b.start);
   }
-  $('#parseEvent').onclick=()=>{message.textContent='';try{const item=parseEvent(input.value);const select=$('#eventTask');select.replaceChildren();
-      const tasks=window.daymarkTasks||[];select.add(new Option('Choose a task to link…',''));for(const task of tasks)select.add(new Option(task.name,String(task.id)));
-      if(!tasks.length)throw Error('Add a task in Daymark first so this event can be linked to your schedule.');
-      $('#eventKind').value=item.kind;$('#eventTitle').value=item.title;$('#eventDay').value=item.day;$('#eventTime').value=item.time;$('#eventNotes').value=item.notes;
-      $('#parseExplanation').textContent=item.explanation;draft.hidden=false;draft.scrollIntoView({block:'nearest',behavior:'smooth'});
+  function cleanTitle(text,dates,times,duration){
+    let value=text;
+    const clause=value.match(/\b(?:remind me to|i need to|i have to|i should|i want to|i(?:'ll| will) be doing|i(?:'m| am) going to|i(?:'ll| will) be|i(?:'m| am)|i(?:'ll| will)|task:\s*)\s*(.+)/i);
+    if(clause)value=clause[1];
+    for(const date of dates)value=value.replace(date.text,' ');
+    for(const time of times)value=value.replace(time.raw,' ');
+    if(duration)value=value.replace(duration[0],' ');
+    value=value.replace(/\b(?:and\s+)?(?:i(?:'ll| will) be back|i(?:'ll| will) return|back around|until|through)\b.*$/i,' ')
+      .replace(/\b(?:due(?:\s+date)?|deadline|by)\b.*$/i,' ')
+      .replace(/\b(?:on|at|around|about|and then|then|for)\b/gi,' ')
+      .replace(/[,.!?;:]+/g,' ').replace(/\s+/g,' ').trim();
+    return value;
+  }
+  function parseBeta(text){
+    const dates=dateMentions(text);if(!dates.length)throw Error('Add a date such as “January 12, 2027,” “tomorrow,” or “next Tuesday.”');
+    const times=parseTimes(text), duration=text.match(/\bfor\s+(\d+)\s*(minutes?|mins?|hours?|hrs?)\b/i);
+    let minutes=duration?(+duration[1]*(/hour|hr/i.test(duration[2])?60:1)):30;
+    if(minutes<1||minutes>1440)throw Error('Estimated task time must be between 1 and 1,440 minutes.');
+    const dueHint=text.search(/\b(?:due|deadline|by)\b/i);
+    let dueDate=dueHint>=0?dates.find(item=>item.start>=dueHint):null;
+    if(!dueDate&&dates.length>1)dueDate=dates[dates.length-1];
+    dueDate??=dates[0];
+    let plannedDate=dates.find(item=>item!==dueDate)||dueDate;
+    const title=cleanTitle(text,dates,times,duration);
+    if(!title)throw Error('Tell me what you want to do so I can name the draft.');
+    const eventWords=/\b(meeting|meet|call|appointment|conference|road trip|trip|party|concert|event|flight|visit|doctor|game|practice)\b/i.test(text);
+    const explicitTask=/\b(task|assignment|homework|remind me to|need to|have to|should|submit|finish|complete|study|work on)\b/i.test(text);
+    const suggested=eventWords&&!explicitTask?'event':'task';
+    return {title:title[0].toUpperCase()+title.slice(1),suggested,dates,times,minutes,
+      assigned:today(),planned:plannedDate.day,target:dueDate.day,due:dueDate.day,
+      start:times[0]?.value||'',eventDay:plannedDate.day,
+      notes:['From your message: '+text.trim(),times[1]?'End time: '+times[1].display:''].filter(Boolean).join('\n')};
+  }
+  let currentDraft=null;
+  function updateDraftType(){
+    if(!currentDraft)return;
+    let type=$('#betaCreateType').value;if(type==='auto')type=currentDraft.suggested;
+    const hasTask=type==='task'||type==='both', hasEvent=type==='event'||type==='both';
+    $('#betaTaskFields').hidden=!hasTask;$('#betaEventFields').hidden=!hasEvent;
+    $('#eventTaskLabel').hidden=!hasEvent||type==='both';
+  }
+  $('#betaCreateType').onchange=updateDraftType;
+  $('#parseEvent').onclick=()=>{message.textContent='';try{
+      currentDraft=parseBeta(input.value.trim());
+      const select=$('#eventTask');select.replaceChildren(new Option('No linked task',''));
+      for(const task of window.daymarkTasks||[])select.add(new Option(task.name,String(task.id)));
+      $('#taskName').value=currentDraft.title;$('#taskProject').value='';$('#taskMinutes').value=currentDraft.minutes;
+      $('#taskAssigned').value=currentDraft.assigned;$('#taskPlanned').value=currentDraft.planned;
+      $('#taskTarget').value=currentDraft.target;$('#taskDue').value=currentDraft.due;$('#taskTime').value=currentDraft.start;
+      $('#eventKind').value=/\b(meet|meeting|call|appointment|conference)\b/i.test(currentDraft.title)?'Meeting':'Event';
+      $('#eventTitle').value=currentDraft.title;$('#eventDay').value=currentDraft.eventDay;$('#eventTime').value=currentDraft.start;$('#eventNotes').value=currentDraft.notes;
+      $('#betaCreateType').value='auto';$('#parseExplanation').textContent='Suggested '+(currentDraft.suggested==='task'?'task':'event')+'. Review the fields and choose Task, Event, or Task and event if you want both.';
+      updateDraftType();draft.hidden=false;draft.scrollIntoView({block:'nearest',behavior:'smooth'});
     }catch(error){draft.hidden=true;message.textContent=error.message;}};
-  $('#discardEvent').onclick=()=>{draft.hidden=true;message.textContent='Event draft discarded.';};
-  $('#saveEvent').onclick=async()=>{const button=$('#saveEvent');button.disabled=true;message.textContent='Saving event…';
-    try{const data={task_id:Number($('#eventTask').value),kind:$('#eventKind').value,title:$('#eventTitle').value.trim(),day:$('#eventDay').value,time:$('#eventTime').value,notes:$('#eventNotes').value.trim(),follow_up:'',done:false};
-      if(!data.task_id||!data.title||!data.day)throw Error('Choose a linked task and check the event title and date.');
-      const response=await (window.daymarkRequest?window.daymarkRequest('/records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}):fetch('/records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}));
-      const saved=await response.json();if(!response.ok)throw Error(saved.error||'Could not save the event.');
-      window.daymarkRecords??=[];window.daymarkRecords.unshift(saved);window.dispatchEvent(new Event('recordsChanged'));window.daymarkRender?.();
-      draft.hidden=true;message.textContent='Event added to Daymark.';
-    }catch(error){message.textContent=error.message;}finally{button.disabled=false;}};
-  function check(){chooseMode('beta');}
+  $('#discardEvent').onclick=()=>{draft.hidden=true;currentDraft=null;message.textContent='Draft discarded.';};
+  $('#saveEvent').onclick=async()=>{const button=$('#saveEvent');button.disabled=true;message.textContent='Saving draft…';let taskSaved=false,eventSaved=false;
+    try{let type=$('#betaCreateType').value;if(type==='auto')type=currentDraft.suggested;
+      const wantsTask=type==='task'||type==='both',wantsEvent=type==='event'||type==='both';let newTaskId=null;
+      if(wantsTask){const task={name:$('#taskName').value.trim(),project:$('#taskProject').value.trim(),minutes:Number($('#taskMinutes').value),
+          assigned:$('#taskAssigned').value,planned:$('#taskPlanned').value,target:$('#taskTarget').value,due:$('#taskDue').value,
+          status:'Not started',start_time:$('#taskTime').value,dependencies:[]};
+        if(!task.name||!Number.isInteger(task.minutes)||task.minutes<1||task.minutes>1440||task.assigned>task.planned||task.planned>task.target||task.target>task.due)
+          throw Error('Check the task name, estimated minutes, and date order (assigned, work day, target, due).');
+        const response=await (window.daymarkRequest?window.daymarkRequest('/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(task)}):fetch('/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(task)}));
+        const saved=await response.json();if(!response.ok)throw Error(saved.error||'Could not save the task.');newTaskId=saved.id;
+        window.daymarkTasks??=[];window.daymarkTasks.push({...task,id:newTaskId});window.dispatchEvent(new Event('tasksChanged'));taskSaved=true;}
+      if(wantsEvent){const event={task_id:newTaskId||($('#eventTask').value?Number($('#eventTask').value):null),kind:$('#eventKind').value,
+          title:$('#eventTitle').value.trim(),day:$('#eventDay').value,time:$('#eventTime').value,notes:$('#eventNotes').value.trim(),follow_up:'',done:false};
+        if(!event.title||!event.day)throw Error('Check the event title and date.');
+        const response=await (window.daymarkRequest?window.daymarkRequest('/records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event)}):fetch('/records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event)}));
+        const saved=await response.json();if(!response.ok)throw Error(saved.error||'Could not save the event.');
+        window.daymarkRecords??=[];window.daymarkRecords.unshift(saved);window.dispatchEvent(new Event('recordsChanged'));eventSaved=true;}
+      window.daymarkRender?.();draft.hidden=true;currentDraft=null;message.textContent=taskSaved&&eventSaved?'Task and event added to Daymark.':taskSaved?'Task added to Daymark.':'Event added to Daymark.';
+    }catch(error){message.textContent=taskSaved&&!eventSaved?'Task was saved, but event failed: '+error.message:error.message;}
+    finally{button.disabled=false;}};
+    function check(){chooseMode('beta');}
   check();
 })();
 
@@ -112,7 +164,7 @@
   ['Meetings and records','In Records, link a record to a task. Add meetings or events with a time and notes, milestones, action-item checklists, submissions, outcome reviews and follow-up dates. Mark action items complete when they are done.'],
   ['Work logs and briefings','Add a dated Work log with completed work, decisions, results, progress, blockers, deliverables or next steps. Confirm the log to include it in a weekly briefing. In Briefing, generate a draft for a week, edit it and save it. Nothing is sent.'],
   ['Widgets','Add and arrange dashboard widgets such as a clock, workload, deadlines or notes. Widget choices stay in this browser. Market and news widgets are manual notes, not live feeds.'],
-  ['Astra assistant','Click the floating Astra star and choose Beta to describe an event in plain language. Review its date, time and title, link it to a task, then add it to Daymark. Choose AI to see its under construction status. Selected day, deadline and week summaries also work here.'],
+  ['Astra assistant','Click the floating Astra star and choose Beta to describe a task or event in plain language. Review the draft, choose Task, Event, or Task and event, edit the fields, then save. Events can stand alone or link to a task. Choose AI to see its under construction status. Selected day, deadline and week summaries also work here.'],
   ['Content calendar','In Content, make Instagram or LinkedIn drafts and preview captions, images, crops and carousels. Save revisions or approve a version for review. Daymark does not publish posts. Record publishing and metrics manually.'],
   ['Reminders and appearance','Choose Reminders near the Dashboard heading to set task, deadline, meeting, follow-up and daily check-in reminders. Browser notifications need permission and Daymark open. Use the sun/moon button for light or dark mode. Your theme stays saved on this device.'],
   ['Profiles and help','The gear opens account settings. Each profile has its own schedule. The Tour button in the top bar reopens this guide whenever you need it.']

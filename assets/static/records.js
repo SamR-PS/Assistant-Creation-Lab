@@ -18,6 +18,7 @@
     const previous = select.value;
     select.replaceChildren();
     if (all) select.add(new Option('All tasks',''));
+    else select.add(new Option('No linked task',''));
     for (const task of tasks) select.add(new Option(task.name,task.id));
     if (previous) select.value = previous;
   }
@@ -34,6 +35,7 @@
     $('#gradeLabel').textContent=submission?'Grade or score':'Outcome / score';
     $('#feedbackLabel').textContent=submission?'Feedback':'Feedback and lessons';
     fields.time.required = fields.kind.value === 'Meeting';
+    fields.task_id.required = !meeting;
   }
 
   function edit(record) {
@@ -83,7 +85,7 @@
     const button = form.querySelector('.primary');
     button.disabled = true;
     try {
-      await persist({...data,id:active?.id,task_id:Number(data.task_id),kind:fields.kind.value,
+      await persist({...data,id:active?.id,task_id:fields.task_id.value?Number(data.task_id):null,kind:fields.kind.value,
         confirmed:fields.confirmed.checked,done:fields.done.checked});
       if (taskFilter.value) taskFilter.value = data.task_id;
       if (kindFilter.value) kindFilter.value = fields.kind.value;
@@ -137,15 +139,16 @@
     }
     for (const r of records) {
       const task = byId.get(r.task_id);
-      if (!task) continue;
+      if (!task && !['Meeting','Event'].includes(r.kind)) continue;
+      const taskName=task?.name||'No linked task';
       const log = r.kind==='Work log';
       const follow = r.follow_up===selected;
-      const meta = [r.kind,task.name,r.day];
+      const meta = [r.kind,taskName,r.day];
       if (r.time) meta.push(r.time);
       if (r.follow_up) meta.push('Follow up '+r.follow_up);
       if (log) meta.push(r.confirmed?'Confirmed':'Draft');
       if (!r.done && (follow || (!log && r.day===selected))) {
-        item(priorities,r.title,(follow?'Follow up · ':'')+r.kind+' · '+task.name,()=>edit(r),r);
+        item(priorities,r.title,(follow?'Follow up · ':'')+r.kind+' · '+taskName,()=>edit(r),r);
       }
       if (taskFilter.value && +taskFilter.value!==r.task_id) continue;
       if (kindFilter.value && kindFilter.value!==r.kind) continue;

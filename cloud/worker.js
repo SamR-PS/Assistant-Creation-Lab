@@ -167,7 +167,7 @@ async function handle(req,env,ctx) {
     if (!['disable','enable','remove'].includes(data.action) || uid===id || !Number.isSafeInteger(uid)) fail(400,'Invalid profile change.');
     const statements = [query('DELETE FROM sessions WHERE user_id=?',uid),query('UPDATE recovery SET code=NULL WHERE uid=?',uid)];
     if (data.action==='remove') {
-      statements.push(query('DELETE FROM records WHERE task_id IN (SELECT id FROM tasks WHERE owner=?)',uid),
+      statements.push(query('DELETE FROM records WHERE task_id IN (SELECT id FROM tasks WHERE owner=?) OR json_extract(body,"$.owner")=?',uid,uid),
         query('DELETE FROM tasks WHERE owner=?',uid),query('DELETE FROM briefs WHERE owner=?',uid),
         query('DELETE FROM content_posts WHERE owner=?',uid),
         query('DELETE FROM assistant_usage WHERE owner=?',uid),
