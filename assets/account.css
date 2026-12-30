@@ -33,3 +33,16 @@ label:has(+.password-field){margin-bottom:6px}
   input:not([type=checkbox]){min-height:46px}
   .panel button{min-height:44px}
 }
+#aegis{font-size:15px;line-height:1.5}
+#aegis .row{margin-top:0;justify-content:space-between}
+#securityNow{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px;margin:18px 0}
+#securityNow div{border-radius:16px;background:#788cff18;padding:12px}
+#securityNow dt{font-size:13px}
+#securityNow dd{font-size:26px;margin:0;font-weight:650}
+#securityAlerts li{padding:10px 14px;background:#f59e0b24;border-radius:12px;margin-top:8px;list-style:none}
+#aegis table{width:100%;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
+#aegis th,#aegis td{text-align:right;border-bottom:1px solid var(--line);padding:7px 3px;font-size:14px}
+#aegis th:first-child{text-align:left}
+#aegis summary{cursor:pointer;font-weight:600}
+#aegis pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+#aegis details,#securityServices{margin-top:16px}

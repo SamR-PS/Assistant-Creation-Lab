@@ -97,6 +97,9 @@ if (el('#logout')) run(async()=>{
   el('#email').hidden=!user.mailReady;
   el('#verify').hidden=!user.mailReady||!user.email||!!user.verified;
   if (user.admin) {
+    el('#aegis').hidden=false;
+    el('#refreshSecurity').onclick=refreshSecurity;
+    refreshSecurity();
     el('#admin').hidden=false;
     await list();
   }
@@ -138,4 +141,43 @@ for (const input of document.querySelectorAll('input[type=password]')) {
   });
   input.form.addEventListener('submit',()=>reveal(false));
   document.addEventListener('visibilitychange',()=>{if(document.hidden) reveal(false);});
+}
+
+async function refreshSecurity(){
+  const refresh=el('#refreshSecurity'),status=el('#securityStatus'),panel=el('#securityReport');
+  refresh.disabled=true;
+  status.textContent='Checking Aster…';
+  const node=(tag,text)=>{
+    const element=document.createElement(tag);
+    element.textContent=text;
+    return element;
+  };
+  try{
+    const data=await api('aegis/summary');
+    const {current,recent,week,alerts,lastRun,mail,push}=data;
+    el('#securityAlerts').replaceChildren(...alerts.map(text=>node('li',text)));
+    el('#securityNow').replaceChildren(...[
+      ['Enabled accounts',current.enabled],['Valid sessions',current.sessions],['Limited networks',current.throttled]
+    ].map(([label,value])=>{
+      const card=document.createElement('div');
+      card.append(node('dt',label),node('dd',value));
+      return card;
+    }));
+    const labels={signedIn:'Sign-ins',failed:'Failed sign-ins',limited:'Blocked sign-ins',serverError:'Server errors',scheduledError:'Scheduler errors'};
+    el('#securityEvents').replaceChildren(...Object.entries(labels).map(([key,label])=>{
+      const row=document.createElement('tr');
+      row.append(node('th',label),node('td',recent[key]),node('td',week[key]));
+      return row;
+    }));
+    el('#securityServices').textContent=
+      'Recovery email '+(mail?'configured':'not configured')+' · Push '+(push?'configured':'not configured')+
+      '. Last completed reminder check '+(lastRun?new Date(lastRun).toLocaleString():'unavailable')+'. Delivery is unverified.';
+    el('#securityPreview').textContent=JSON.stringify(data,null,2);
+    status.textContent='Worker and database responded · '+new Date(data.now).toLocaleString()+
+      (alerts.length?'':' · No alert thresholds reached');
+    panel.hidden=false;
+  }catch{
+    panel.hidden=true;
+    status.textContent='Security report unavailable. Refresh or sign in again.';
+  }finally{refresh.disabled=false;}
 }

@@ -6,7 +6,21 @@
 <div class="panel"><div class="row"><h2 id="name">Account</h2><button class="button" id="logout">Sign out</button></div>
 <p id="message"></p><div id="links" hidden><a href="/">Aster</a> · <a href="/dashboard">My Daymark schedule ↗</a></div>
 <p role="alert"></p></div>
-<div id="admin" class="panel" hidden><h3>Owner settings</h3>
+<section class="panel" id="aegis" hidden aria-labelledby="securityTitle">
+<div class="row"><h3 id="securityTitle">Aegis · Security center</h3><button type="button" id="refreshSecurity" class="button">Refresh</button></div>
+<p id="securityStatus" role="status"></p>
+<div id="securityReport" hidden>
+<ul id="securityAlerts"></ul>
+<dl id="securityNow"></dl>
+<h4>Activity across Aster</h4>
+<table><thead><tr><th>Event</th><th>24 hours</th><th>7 days</th></tr></thead><tbody id="securityEvents"></tbody></table>
+<small>Hourly totals include the current hour. Counts start when monitoring begins and may miss events during outages.</small>
+<p id="securityServices"></p>
+<details><summary>Future AI review · Off</summary>
+<p>No AI provider is connected. Preview the aggregate report here. It contains no names, calendar entries or credentials.</p>
+<pre id="securityPreview"></pre></details>
+</div></section>
+<div id="admin"  class="panel" hidden><h3>Owner settings</h3>
 <p>Add a regular user with their own password and schedule. Only you can manage profiles. Work logs and briefings stay private.</p>
 <form method="post" id="create"><label>New username<input name="username" pattern="[A-Za-z0-9_\-]{3,32}" required autocomplete="off"></label>
 <label>Recovery email (optional)<input type="email" name="email" maxlength="254" autocomplete="off"></label>

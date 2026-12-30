@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Inspect staged blobs without printing sensitive values."""
+import os
+import re
+import subprocess
+import sys
+
+def git(*args):
+    return subprocess.check_output(['git', *args])
+
+private = re.compile(r'(^|/)(\.env(?:\..*)?|\.dev\.vars.*|.*\.(?:db|sqlite3?)(?:-.*)?|.*\.(?:pem|key|p12|pfx)|(?:dump|backup|export).*\.sql)$', re.I)
+secret = re.compile(rb"""-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|(?:gh[pousr]_|github_pat_|xkeysib-|sk-proj-)[\w-]{24,}|["']?(?:BREVO_API_KEY|OWNER_SETUP_KEY|PUSH_VAPID_KEYPAIR|CLOUDFLARE_API_TOKEN|XAI_API_KEY)["']?\s*[:=]\s*["']?[^\s"']{12,}""")
+blocked = False
+for raw in git('diff','--cached','--name-only','--diff-filter=ACMRT','-z').split(b'\0'):
+    if not raw:
+        continue
+    path = os.fsdecode(raw)
+    if private.search(path) or secret.search(git('show', ':'+path)):
+        print('Aegis blocked a possible credential or private file in', repr(path), file=sys.stderr)
+        blocked = True
+sys.exit(int(blocked))

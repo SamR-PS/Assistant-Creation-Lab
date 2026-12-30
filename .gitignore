@@ -225,3 +225,13 @@ __marimo__/
 node_modules/
 .wrangler/
 .dev.vars*
+
+# Local secrets and storage
+.env.*
+*.sqlite*
+*.db
+*.db-*
+*.pem
+*.key
+*.p12
+*.pfx

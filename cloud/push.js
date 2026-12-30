@@ -12,7 +12,7 @@ function decode(value){
   const encoded=value.replace(/-/g,'+').replace(/_/g,'/'),padded=encoded+'='.repeat((4-encoded.length%4)%4);
   return Uint8Array.from(atob(padded),character=>character.charCodeAt(0));
 }
-function keyPair(env){
+export function keyPair(env){
   try{
     const value=JSON.parse(env.PUSH_VAPID_KEYPAIR||'');
     if(typeof value.privateKey==='string'&&typeof value.publicKey==='string')return value;

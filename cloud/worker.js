@@ -5,7 +5,8 @@ import {ready,address,ensureRecovery,recovery} from './recovery.js';
 import schema from './migrations/0001.sql';
 import {hash, hex, passwordDigest, random} from './security.mjs';
 import {planner} from './planner.js';
-import {pushApi,deliverScheduled} from './push.js';
+import {count,observe,report,prune} from './aegis.js';
+import {pushApi,deliverScheduled,keyPair} from './push.js';
 
 const day = 86400000;
 const json = Response.json.bind(Response);
@@ -154,6 +155,11 @@ async function handle(req,env,ctx) {
   if (temporary) {
     if (page) return redirect('/account');
     fail(403,'Change your temporary password first.');
+  }
+  if(path==='/aegis/summary'){
+    if(!admin)fail(403,'Owner access required.');
+    if(write)fail(405,'Read only.');
+    return json(await report(env.DB,Boolean(ready(env)),Boolean(keyPair(env))));
   }
   const pushResponse=await pushApi({path,method:req.method,data,id,query,env,requestUrl:url});
   if(pushResponse)return pushResponse;
@@ -386,7 +392,10 @@ async function handle(req,env,ctx) {
 
 export default {
   async scheduled(event,env,ctx) {
-    ctx.waitUntil(deliverScheduled(event,env));
+    if(new Date(event.scheduledTime).getUTCMinutes()===0)ctx.waitUntil(prune(env.DB));
+    if(!keyPair(env))return;
+    ctx.waitUntil(deliverScheduled(event,env).then(()=>count(env.DB,'scheduler'),
+      async error=>{await count(env.DB,'scheduledError');throw error;}));
   },
   async fetch(req,env,ctx) {
     let result;
@@ -394,6 +403,8 @@ export default {
     catch (error) {
       result = error instanceof Response ? error : json({error:'Request failed.'},{status:500});
     }
+    const kind=observe(req,result.status);
+    if(kind)ctx.waitUntil(count(env.DB,kind));
     const response = new Response(result.body,result);
     response.headers.set('Referrer-Policy','no-referrer');
     response.headers.set('Cache-Control','private, no-store');

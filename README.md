@@ -42,3 +42,15 @@ after 15 minutes, work once and revoke prior sessions when used.
 Daymark can send opted-in push reminders to each person's phone or browser while Daymark is closed. Generate a fresh VAPID key pair in a trusted terminal with `node cloud/generate-push-keys.mjs`. In Cloudflare Workers & Pages → assistant-creation-lab → Settings → Variables and Secrets, add the production secret `PUSH_VAPID_KEYPAIR` and paste the script's one-line JSON output into its value. Keep that output private and do not commit it. The Worker creates its push tables in D1 automatically and the cron checks schedules once per minute. Users enable Phone push in Daymark's Reminders dialog on each device. On iPhone/iPad, install Daymark from Safari with Share → Add to Home Screen, then open the installed app and allow notifications. Users can turn push off from that same dialog.
 
 The production Worker needs the secret above; a successful asset deployment alone does not enable push delivery.
+
+## Aegis
+
+Open Account as the owner and select Refresh in Security center. Valid sessions include remembered logins, including idle devices. Sign-in limits apply per network address. Five failures in the current UTC hour trigger a dashboard warning. The reminder heartbeat records job completion only. Worker outages can also prevent this report from loading.
+
+D1 stores hourly counters with no account identifiers. The scheduled Worker prunes buckets older than the 168-hour window at the top of each hour. Monitoring adds database writes. For server errors review Cloudflare logs and for unexpected sessions use the account device controls.
+
+The owner-only GET /aegis/summary provides a versioned aggregate report. Future Grok review should require owner opt-in, send only approved fields through the Worker, keep credentials in Cloudflare secrets and treat model output as advice. No external AI access is enabled.
+
+### Local commit protection
+
+With Python 3 available, run `git config --local core.hooksPath .githooks` once in each clone after checking for existing hooks. The pre-commit hook checks staged files for common local databases, private key files and selected credential patterns. Unstage flagged files and move real secrets into runtime configuration. Rotate exposed credentials. This local check can be bypassed and does not cover GitHub web edits or historical commits.
