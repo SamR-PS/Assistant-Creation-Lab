@@ -208,6 +208,10 @@
   week.value = today;
   load();
   draw();
-  request('/records').then(data=>{records=data;window.daymarkRecords=records;draw();})
-    .catch(error=>{$('#entries').textContent=error.message;});
+  function reloadRecords(){
+    request('/records').then(data=>{records=data;window.daymarkRecords=records;draw();})
+      .catch(error=>{$('#entries').textContent=error.message;});
+  }
+  window.addEventListener('recordsChanged',reloadRecords);
+  reloadRecords();
 })();

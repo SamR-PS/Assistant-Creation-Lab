@@ -22,19 +22,18 @@
 <div class="intro-actions"><button class="secondary" id="reminderSettings" data-icon="bell">Reminders</button><button class="primary" id="add" data-icon="plus">Add task</button></div></div>
 <button id="assistantLauncher" class="assistant-launcher" type="button" aria-label="Open Astra assistant" aria-expanded="false"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 28.7 19.3 45 24l-16.3 4.7L24 45l-4.7-16.3L3 24l16.3-4.7Z"/><circle cx="36" cy="11" r="2"/></svg><span>Astra</span></button>
 <section id="assistant" class="assistant-panel" aria-label="Astra assistant" hidden>
- <div class="line"><div><h2 data-icon="spark">Astra</h2><p class="subtle">The Astra AI model is under construction. Use the quick schedule summaries below while it’s being built.</p></div><span id="assistantState" class="assistant-state under-construction">Under construction</span></div>
- <div class="assistant-tools">
-  <button id="reviewDay">Selected day</button><button id="reviewDeadlines">Upcoming deadlines</button>
-  <button id="reviewWeek">Week ahead</button>
- </div>
+ <div class="line"><div><h2 data-icon="spark">Astra</h2><p class="subtle">Plan calendar events in plain language with Beta.</p></div><span id="assistantState" class="assistant-state">Beta ready</span></div>
+ <div class="assistant-mode" role="group" aria-label="Choose Astra mode"><button id="betaMode" type="button" aria-pressed="true">Beta</button><button id="aiMode" type="button" aria-pressed="false">AI</button></div>
+ <div class="assistant-tools"><button id="reviewDay" type="button">Selected day</button><button id="reviewDeadlines" type="button">Upcoming deadlines</button><button id="reviewWeek" type="button">Week ahead</button></div>
  <p id="scheduleAnswer" role="status" hidden></p>
-<label for="assistantRequest">AI chat (under construction)</label>
- <textarea id="assistantRequest" rows="2" maxlength="4000" placeholder="Example: Finish the biology report by Thursday, work on it in two 45-minute blocks, and keep Wednesday afternoon free for my meeting."></textarea>
- <div class="line assistant-submit"><small id="aiNotice">Schedule summaries run on this device. AI requests share your prompt, tasks, records and planning feedback with Cloudflare Workers AI.</small><button id="askAI" disabled>Ask Astra</button><button disabled id="makePlan" class="primary">Draft a plan</button></div>
- <p id="assistantMessage" role="status"></p>
- <div id="planDraft" hidden><h3>Review draft</h3><p id="planSummary"></p><div id="planItems"></div>
-  <div class="controls"><button id="rejectPlan" type="button">Discard</button><button id="approvePlan" class="primary" type="button">Add selected tasks to Daymark</button></div>
- </div>
+ <div id="betaComposer"><label for="assistantRequest">Describe what you’re doing</label><textarea id="assistantRequest" rows="3" maxlength="1200" placeholder="I’m taking a road trip on January 12 at 8 in the morning, and I’ll be back around 6."></textarea><div class="controls"><button id="parseEvent" class="primary" type="button">Make event draft</button></div></div>
+ <div id="aiModePanel" class="under-construction-panel" hidden><strong>AI model under construction</strong><p>AI chat and AI planning aren’t available yet. Beta event drafts and schedule summaries work now.</p></div>
+ <section id="betaDraft" class="beta-draft" hidden><div class="line"><h3>Review event draft</h3><button id="discardEvent" type="button">Cancel</button></div><p class="subtle" id="parseExplanation"></p>
+  <label>Link to task<select id="eventTask" required></select></label>
+  <div class="beta-fields"><label>Type<select id="eventKind"><option>Event</option><option>Meeting</option></select></label><label>Title<input id="eventTitle" maxlength="160" required></label><label>Date<input id="eventDay" type="date" required></label><label>Start time<input id="eventTime" type="time"></label><label class="wide">Notes / location<textarea id="eventNotes" rows="2" maxlength="3000"></textarea></label></div>
+  <div class="controls"><button id="saveEvent" class="primary" type="button">Add to Daymark</button></div>
+ </section>
+ <p id="assistantMessage" role="status" aria-live="polite"></p>
 </section>
 <section id="calendar">
   <div class="line"><h2 data-icon="calendar">Calendar</h2><div class="calendar-controls">
