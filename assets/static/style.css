@@ -503,6 +503,23 @@ html[data-theme=dark] .timeline-untimed{background:#193444;color:#e8f1f3}
 #deleteRecord:disabled{opacity:.5;cursor:progress}
 html[data-theme=dark] #deleteRecord{background:#492927;color:#ffc4bd}
 
+/* Keep reminder controls usable and inside narrow phone viewports. */
+@media(max-width:650px){
+  header{padding-top:env(safe-area-inset-top)}
+  nav{height:60px}
+  #reminderDialog{width:calc(100vw - 20px);max-width:480px;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);padding:16px}
+  #reminderDialog form{min-width:0}
+  #reminderDialog .line{align-items:flex-start}
+  #reminderDialog .line h2{min-width:0;overflow-wrap:anywhere}
+  #reminderDialog .line>button{flex:0 0 40px;width:40px;height:40px;justify-content:center}
+  #reminderDialog p{overflow-wrap:anywhere}
+  #reminderDialog .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-content:stretch;gap:8px}
+  #reminderDialog .controls button{width:100%;min-width:0;min-height:46px;padding:8px 6px;justify-content:center;text-align:center;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+  #reminderDialog .controls .primary{grid-column:1/-1}
+  .calendar-views button{min-height:40px}
+  .calendar-controls>.controls button{min-height:40px}
+}
+
 .beta-guidance>strong{display:block;color:var(--ink);font-size:12px}
 .beta-instructions{margin:5px 0 0;padding-left:20px;display:grid;gap:4px}
 
