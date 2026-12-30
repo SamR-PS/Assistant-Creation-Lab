@@ -277,14 +277,19 @@ async function handle(req,env,ctx) {
   if (page) {
     if (path==='/daymark.html') return redirect('/dashboard');
     const response = new Response((await asset(path==='/'?'/index.html':'/dashboard.html')).body,
-      {headers:{'Content-Type':'text/html; charset=utf-8'}});
+      {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
     if (session.remembered && session.expires-now<29*day) {
       await query('UPDATE sessions SET expires=? WHERE token=?',now+30*day,token).run();
       setCookie(response,cookie,30*day/1000);
     }
     return response;
   }
-  if (!write && ['/service-worker.js','/manifest.webmanifest','/static/style.css','/static/planner.png','/static/app.js','/static/records.js','/static/notifications.js','/static/aster-icon.png','/static/aster-icon-192.png','/static/aster-touch-icon.png','/js/widgets.js','/static/assistant.js','/static/social.js','/static/calendar.js','/static/theme.js','/static/background.js','/schedule.js'].includes(path)) return asset(path);
+  if (!write && ['/service-worker.js','/manifest.webmanifest','/static/style.css','/static/planner.png','/static/app.js','/static/records.js','/static/notifications.js','/static/aster-icon.png','/static/aster-icon-192.png','/static/aster-touch-icon.png','/js/widgets.js','/static/assistant.js','/static/social.js','/static/calendar.js','/static/theme.js','/static/background.js','/schedule.js'].includes(path)) {
+    const response=await asset(path);
+    const headers=new Headers(response.headers);
+    headers.set('Cache-Control','no-store');
+    return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+  }
   return planner({url,method:req.method,data,id,admin,query,fail,json});
 }
 
