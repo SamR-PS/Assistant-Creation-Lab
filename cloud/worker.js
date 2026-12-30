@@ -1,3 +1,4 @@
+import {authenticator,browserNotice,weekly} from './operations.js';
 import {controls,ownerCheck,notifyOwner} from './controls.js';
 import upgrade from './migrations/0002_full_build.sql';
 import plannerSettings from './migrations/0004_planner_preferences.sql';
@@ -108,7 +109,8 @@ async function handle(req,env,ctx) {
     const user = await query('SELECT * FROM users WHERE username=?',username).first();
     const check = await passwordDigest(data.password,user?.salt||random());
     if (!user || user.disabled || !equal(check,user.digest)) fail(401,'Invalid username or password.');
-    const challenge=await ownerCheck(env,query,user,data,fail,json);
+    const challenge=user.admin&&env.OWNER_TOTP_SECRET&&!data.otp?json({authenticator:true},{status:202}):
+      await ownerCheck(env,query,user,data,fail,json)||await authenticator(env,user,data,query,json,fail);
     if(challenge)return challenge;
     const raw = random()+random(), remember = data.remember===true;
     const loginBatch=await env.DB.batch([
@@ -119,7 +121,9 @@ async function handle(req,env,ctx) {
         await digest(raw),now+(remember?30*day:day),Number(remember),now,user.id,user.digest)
     ]);
     if(!loginBatch[2].meta.changes)fail(403,'Sign-in paused or account changed.');
-    return setCookie(json({next:user.temporary?'/account':'/'}),raw,remember?30*day/1000:undefined);
+    const response=setCookie(json({next:user.temporary?'/account':'/'}),raw,remember?30*day/1000:undefined);
+    try{await browserNotice(env,req,response,user,query,ctx,digest);}catch{console.warn('Browser recognition unavailable');}
+    return response;
   }
   if (path==='/logout' && write) {
     await query('DELETE FROM sessions WHERE token=?',token).run();
@@ -163,6 +167,10 @@ async function handle(req,env,ctx) {
     if (page) return redirect('/account');
     fail(403,'Change your temporary password first.');
   }
+  if(path==='/aegis'&&!write){
+    if(!admin)fail(403,'Owner only.');
+    return asset('/account.html');
+  }
   if(path==='/aegis/access'){
     if(!admin||req.method!=='POST')fail(403,'Owner only.');
     const action=data.action;
@@ -189,7 +197,7 @@ async function handle(req,env,ctx) {
     const paused=Boolean(await query("SELECT 1 FROM security_controls WHERE name='paused'").first());
     const summary=await report(env.DB,ready(env),!paused&&Boolean(keyPair(env)));
     summary.push=Boolean(keyPair(env));
-    return json({...summary,paused,emailStep:Boolean(env.OWNER_LOGIN_EMAIL),alertsEnabled:Boolean(env.AEGIS_ALERT_EMAIL&&ready(env))});
+    return json({...summary,paused,otp:Boolean(env.OWNER_TOTP_SECRET),weekly:Boolean(env.AEGIS_REPORT_EMAIL&&ready(env)),emailStep:Boolean(env.OWNER_LOGIN_EMAIL),alertsEnabled:Boolean(env.AEGIS_ALERT_EMAIL&&ready(env))});
   }
   const pushResponse=await pushApi({path,method:req.method,data,id,query,env,requestUrl:url});
   if(pushResponse)return pushResponse;
@@ -417,14 +425,19 @@ async function handle(req,env,ctx) {
     headers.set('Cache-Control','no-store');
     return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
   }
-  return planner({url,method:req.method,data,id,admin,query,fail,json});
+  return planner({db:env.DB,url,method:req.method,data,id,admin,query,fail,json});
 }
 
 export default {
   async scheduled(event,env,ctx) {
     if(new Date(event.scheduledTime).getUTCMinutes()===0)ctx.waitUntil(prune(env.DB));
-    if(!keyPair(env))return;
     await controls(env.DB);
+    ctx.waitUntil(weekly(env,event));
+    if(new Date(event.scheduledTime).getUTCMinutes()===0){
+      ctx.waitUntil(env.DB.prepare("DELETE FROM security_controls WHERE name LIKE 'browser-%' AND updated<?").bind(Date.now()-30*day).run());
+      ctx.waitUntil(env.DB.prepare('DELETE FROM task_bin WHERE removed<?').bind(Date.now()-7*day).run());
+    }
+    if(!keyPair(env))return;
     if(await env.DB.prepare("SELECT 1 FROM security_controls WHERE name='paused'").first())return;
     ctx.waitUntil(deliverScheduled(event,env).then(()=>count(env.DB,'scheduler'),
       async error=>{await count(env.DB,'scheduledError');await notifyOwner(env,'scheduledError');throw error;}));

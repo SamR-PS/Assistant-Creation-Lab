@@ -157,7 +157,7 @@ $('#deleteTask').onclick=async()=>{
   const dependent=tasks.filter(item=>(item.dependencies||[]).includes(editing)).length;
   const detail=[linked?`${linked} linked record${linked===1?'':'s'} will also be deleted`:null,
     dependent?`${dependent} dependent task${dependent===1?'':'s'} will remain and lose this dependency`:null].filter(Boolean).join('. ');
-  if(!confirm(`Delete “${task.name}”?${detail?' '+detail+'.':''} This cannot be undone.`))return;
+  if(!confirm(`Delete “${task.name}”?${detail?' '+detail+'.':''} Restore from Account within seven days.`))return;
   const button=$('#deleteTask');button.disabled=true;
   try{
     const response=await workspaceRequest('/tasks/'+editing,{method:'DELETE',headers:{'Content-Type':'application/json'},body:'{}'});

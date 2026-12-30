@@ -33,7 +33,7 @@ export async function report(db,mail,push){
     db.prepare('SELECT * FROM aegis WHERE bucket>=?').bind(bucket-167)
   ]);
   const current=accounts.results[0];
-  const totals=hours=>Object.fromEntries(['failed','limited','signedIn','serverError','scheduledError'].map(kind=>
+  const totals=hours=>Object.fromEntries(['newBrowser','failed','limited','signedIn','serverError','scheduledError'].map(kind=>
     [kind,events.results.reduce((sum,r)=>sum+(r.kind===kind&&r.bucket>bucket-hours?r.total:0),0)]));
   const recent=totals(24);
   const lastRun=Math.max(0,...events.results.filter(r=>r.kind==='scheduler').map(r=>r.latest));
@@ -43,7 +43,8 @@ export async function report(db,mail,push){
   if(recent.serverError||recent.scheduledError)alerts.push('Check Cloudflare Worker logs for recent request or scheduler errors.');
   if(push&&(!lastRun||now-lastRun>300000))alerts.push('No recent reminder check recorded. Check again in five minutes or review the cron trigger.');
   // Shared read-only contract for the UI and any future opt-in analysis.
-  return {version:1,now,current,recent,week:totals(168),lastRun,mail,push,alerts};
+  const timeline=events.results.filter(r=>r.kind!=='scheduler').sort((a,b)=>b.latest-a.latest).slice(0,12);
+  return {timeline,version:1,now,current,recent,week:totals(168),lastRun,mail,push,alerts};
 }
 export async function prune(db){
   await ensure(db);

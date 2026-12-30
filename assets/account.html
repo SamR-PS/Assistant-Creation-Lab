@@ -6,6 +6,7 @@
 <div class="panel"><div class="row"><h2 id="name">Account</h2><button class="button" id="logout">Sign out</button></div>
 <p id="message"></p><div id="links" hidden><a href="/">Aster</a> · <a href="/dashboard">My Daymark schedule ↗</a></div>
 <p role="alert"></p></div>
+<a id="operations" class="panel" href="/aegis" hidden>Open Aegis security dashboard ↗</a>
 <section class="panel" id="aegis" hidden aria-labelledby="securityTitle">
 <div class="row"><h3 id="securityTitle">
 <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
@@ -20,7 +21,8 @@
 <table><thead><tr><th>Event</th><th>24 hours</th><th>7 days</th></tr></thead><tbody id="securityEvents"></tbody></table>
 <small>Hourly totals include the current hour. Counts start when monitoring begins and may miss events during outages.</small>
 <p id="securityServices"></p>
-<p id="protection"></p>
+<h4>Activity timeline</h4><small>Latest event and count for each hourly group</small><div id="historyRows"></div>
+<h4>Protection</h4><p id="protection"></p>
 <details id="emergency"><summary>Emergency access controls</summary>
 <p>Pausing blocks member sign-ins and stops scheduled push reminders for everyone. The owner can still sign in. Both actions sign out all other sessions. Saved work stays in place.</p>
 <form method="post" id="aegis/access">
@@ -35,6 +37,7 @@
 <label>Recovery email (optional)<input type="email" name="email" maxlength="254" autocomplete="off"></label>
 <button class="button">Add user</button></form>
 <output></output><div id="people"></div></div>
+<details id="trash" class="panel" hidden><summary>Recently deleted Daymark tasks</summary><p>Restore tasks and their linked records within seven days. Review dependencies after restoring. Reload Daymark to see changes.</p><div id="deleted"></div></details>
 <div class="panel" id="recovery" hidden><h3>Recovery email</h3>
 <p id="mailStatus"></p>
 <form method="post" id="email">

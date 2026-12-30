@@ -311,7 +311,7 @@
       if(type==='delete'){
         const id=Number($('#deleteTaskChoice').value),task=(window.daymarkTasks||[]).find(item=>item.id===id);
         if(!task)throw Error('Choose the task you want to delete.');
-        if(!confirm(`Delete “${task.name}” and its linked records? This cannot be undone.`))return;
+        if(!confirm(`Delete “${task.name}” and its linked records? Restore from Account within seven days.`))return;
         const response=await (window.daymarkRequest?window.daymarkRequest('/tasks/'+id,{method:'DELETE',headers:{'Content-Type':'application/json'},body:'{}'}):fetch('/tasks/'+id,{method:'DELETE',headers:{'Content-Type':'application/json'},body:'{}'}));
         const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(result.error||'Could not delete the task.');
         window.daymarkTasks=(window.daymarkTasks||[]).filter(item=>item.id!==id);window.dispatchEvent(new Event('tasksChanged'));window.dispatchEvent(new Event('recordsChanged'));

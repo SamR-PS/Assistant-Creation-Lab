@@ -52,3 +52,15 @@ label:has(+.password-field){margin-bottom:6px}
 #aegis details p{margin:12px 0}
 #toggleAccess[data-action="lock"]{background:#ad303c;color:white}
 #protection{font-size:14px;margin-top:10px}
+#operations{display:block;font-weight:650;padding:18px 24px;color:inherit}
+#historyRows{display:grid;gap:10px;margin:12px 0 20px;font-size:13px}
+#historyRows progress{display:block;width:100%;height:7px;accent-color:currentColor}
+.operations{width:min(94%,960px);filter:grayscale(1)}
+.operations #aegis{background:linear-gradient(135deg,#111e,#252525ed);color:white;border:1px solid #ffffff40}
+.operations #aegis button{background:white;color:black}
+.operations #aegis input{background:#fff;color:black}
+.operations #securityNow div{background:#ffffff14}
+.operations #aegis h4{margin:24px 0 8px}
+.operations #aegis progress{accent-color:white}
+.operations #aegis summary,#trash summary{cursor:pointer;font-weight:650}
+#deleted{overflow-wrap:anywhere}

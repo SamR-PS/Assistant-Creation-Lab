@@ -3,8 +3,10 @@ import {deliver,ready} from './recovery.js';
 
 let initialized;
 export function controls(db){
-  return initialized??=db.prepare(`CREATE TABLE IF NOT EXISTS security_controls(
-    name TEXT PRIMARY KEY, value TEXT, updated INTEGER NOT NULL)`).run()
+  return initialized??=db.batch([db.prepare(`CREATE TABLE IF NOT EXISTS security_controls(
+    name TEXT PRIMARY KEY, value TEXT, updated INTEGER NOT NULL)`),db.prepare(`CREATE TABLE IF NOT EXISTS task_bin(
+    id INTEGER PRIMARY KEY,owner INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    body TEXT,children TEXT,removed INTEGER)`)])
     .catch(error=>{initialized=null;throw error;});
 }
 

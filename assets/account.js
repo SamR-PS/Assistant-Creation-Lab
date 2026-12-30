@@ -81,7 +81,13 @@ for (const form of document.forms) form.onsubmit=event=>{
       await change({...data,action:'create'});
     } else {
       const result=await api(form.id,{...data,remember:!!data.remember});
+      if(result.authenticator){
+        el('#otpPrompt').hidden=false;
+        form.elements.otp.focus();
+        return;
+      }
       if(result.challenge){
+        if(data.otp){form.elements.otp.value='';el('#otpPrompt').firstChild.textContent='Enter a fresh authenticator code along with your email code';}
         el('#codePrompt').hidden=false;
         form.elements.loginCode.focus();
         return;
@@ -115,6 +121,13 @@ if (el('#logout')) run(async()=>{
   el('#email').hidden=!user.mailReady;
   el('#verify').hidden=!user.mailReady||!user.email||!!user.verified;
   if (user.admin) {
+    const dedicated=location.pathname==='/aegis';
+    el('#operations').hidden=dedicated;
+    if(dedicated){
+      document.title='Aegis · Security operations';
+      el('main').classList.add('operations');
+      el('#links').append(Object.assign(document.createElement('a'),{href:'/account',textContent:' · My account'}));
+    }
     el('#aegis').hidden=false;
     el('#refreshSecurity').onclick=refreshSecurity;
     refreshSecurity();
@@ -124,6 +137,17 @@ if (el('#logout')) run(async()=>{
     el('#admin').hidden=false;
     await list();
   }
+  el('#trash').hidden=false;
+  el('#trash').ontoggle=()=>{if(el('#trash').open)run(async()=>{
+    const list=el('#deleted');
+    list.replaceChildren();
+    const items=await api('trash');
+    if(!items.length)list.textContent='No recently deleted tasks.';
+    for(const item of items){
+      const line=row(list,item.name+' · '+new Date(item.removed).toLocaleDateString());
+      button(line,'Restore',async()=>{await api('trash',{id:item.id});line.textContent='Restored';});
+    }
+  });};
   el('#devices').hidden=false;
   for(const device of await api('devices')) {
     const line=row(el('#devices'),new Date(device.created).toLocaleString()+
@@ -184,7 +208,7 @@ async function refreshSecurity(){
       card.append(node('dt',label),node('dd',value));
       return card;
     }));
-    const labels={signedIn:'Sign-ins',failed:'Failed sign-ins',limited:'Blocked sign-ins',serverError:'Server errors',scheduledError:'Scheduler errors'};
+    const labels={newBrowser:'New browsers',signedIn:'Sign-ins',failed:'Failed sign-ins',limited:'Blocked sign-ins',serverError:'Server errors',scheduledError:'Scheduler errors'};
     el('#securityEvents').replaceChildren(...Object.entries(labels).map(([key,label])=>{
       const row=document.createElement('tr');
       row.append(node('th',label),node('td',recent[key]),node('td',week[key]));
@@ -193,11 +217,18 @@ async function refreshSecurity(){
     el('#securityServices').textContent=
       'Recovery email '+(mail?'configured':'not configured')+' · Push '+(push?'configured':'not configured')+
       '. Last completed reminder check '+(lastRun?new Date(lastRun).toLocaleString():'unavailable')+'. Delivery is unverified.';
+    const peak=Math.max(1,...data.timeline.map(r=>r.total));
+    el('#historyRows').replaceChildren(...data.timeline.map(r=>{
+      const entry=node('div',new Date(r.latest).toLocaleString()+' · '+labels[r.kind]+' · '+r.total);
+      entry.append(Object.assign(document.createElement('progress'),{max:peak,value:r.total}));
+      return entry;
+    }));
+    if(!data.timeline.length)el('#historyRows').textContent='No activity recorded yet.';
     const button=el('#toggleAccess');
     button.dataset.action=data.paused?'unlock':'lock';
     button.textContent=data.paused?'Resume member access':'Pause member access';
     if(data.paused)alerts.unshift('Member access and scheduled push reminders are paused.');
-    el('#protection').textContent='Owner email verification '+(data.emailStep?'enabled':'off')+' · Email alerts '+(data.alertsEnabled?'configured':'off');
+    el('#protection').textContent='Authenticator '+(data.otp?'enabled':'off')+' · Weekly email '+(data.weekly?'configured':'off')+' · Owner email verification '+(data.emailStep?'enabled':'off')+' · Email alerts '+(data.alertsEnabled?'configured':'off');
     el('#securityAlerts').replaceChildren(...alerts.map(text=>node('li',text)));
     status.textContent='Worker and database responded · '+new Date(data.now).toLocaleString()+
       (alerts.length?'':' · No alert thresholds reached');

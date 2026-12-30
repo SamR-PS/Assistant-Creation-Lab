@@ -4,5 +4,8 @@
   },
   "scripts": {
     "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "otpauth": "^9.6.0"
   }
 }

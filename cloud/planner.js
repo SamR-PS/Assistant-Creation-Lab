@@ -5,7 +5,7 @@ const logFields = ['completed','decisions','results','progress','blockers','next
 const text = (s,n) => typeof s==='string' && s.trim() && s.length<=n;
 const unpack = row => ({...JSON.parse(row.body),id:row.id});
 
-export async function planner({url,method,data:d,id,admin,query,fail,json}) {
+export async function planner({db,url,method,data:d,id,admin,query,fail,json}) {
   const path = url.pathname;
   const requestedOwner=url.searchParams.get('profile');
   if(requestedOwner&&Number(requestedOwner)!==id)fail(403,'Sign in to that account to view its Daymark schedule.');
@@ -23,6 +23,21 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
     if(!Array.isArray(raw)||raw.length>1000||raw.some(value=>!day(value))||new Set(raw).size!==raw.length)invalid();
     return raw;
   };
+  if(path==='/trash'){
+    const cutoff=Date.now()-604800000;
+    if(method==='GET')return json((await query("SELECT id,json_extract(body,'$.name') AS name,removed FROM task_bin WHERE owner=? AND removed>? ORDER BY removed DESC",id,cutoff).all()).results);
+    if(method!=='POST'||!Number.isSafeInteger(d.id))fail(400,'Choose a task.');
+    const row=await query('SELECT * FROM task_bin WHERE id=? AND owner=? AND removed>?',d.id,id,cutoff).first();
+    if(!row)fail(404,'Task unavailable.');
+    const restored=await db.batch([
+      query('INSERT INTO tasks(id,owner,body) SELECT id,owner,body FROM task_bin WHERE id=? AND owner=? AND removed=?',d.id,id,row.removed),
+      query(`INSERT INTO records(id,task_id,body) SELECT json_extract(j.value,'$.id'),b.id,json_extract(j.value,'$.body')
+        FROM task_bin b,json_each(b.children) j WHERE b.id=? AND b.owner=? AND b.removed=?`,d.id,id,row.removed),
+      query('DELETE FROM task_bin WHERE id=? AND owner=? AND removed=?',d.id,id,row.removed)
+    ]);
+    if(!restored[0].meta.changes)fail(404,'Task unavailable.');
+    return json({restored:true});
+  }
   if (match) {
     const task = match[1]==='tasks', key = Number(match[2]);
     if (!task && owner!==id) fail(403,'Work records are private.');
@@ -30,7 +45,9 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
       const row=await query('SELECT id,body FROM tasks WHERE id=? AND owner=?',key,owner).first();
       if(!row)fail(404,'Unknown task.');
       const children=(await query('SELECT id,body FROM tasks WHERE owner=?',owner).all()).results;
-      const updates=[];
+      const updates=[query(`INSERT INTO task_bin SELECT id,owner,body,
+        (SELECT json_group_array(json_object('id',id,'body',body)) FROM records WHERE task_id=?),?
+        FROM tasks WHERE id=? AND owner=?`,key,Date.now(),key,owner)];
       for(const child of children){
         if(child.id===key)continue;
         const body=JSON.parse(child.body);
@@ -40,7 +57,7 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
         }
       }
       updates.push(query('DELETE FROM records WHERE task_id=?',key),query('DELETE FROM tasks WHERE id=? AND owner=?',key,owner));
-      for(const statement of updates)await statement.run();
+      await db.batch(updates);
       return json({deleted:true});
     }
     if(!task && method==='DELETE' && key){

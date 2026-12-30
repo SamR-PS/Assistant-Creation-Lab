@@ -67,3 +67,13 @@ Use Cloudflare D1 Time Travel for automatic history. Check the actual retention 
 ### Local commit protection
 
 With Python 3 available, run `git config --local core.hooksPath .githooks` once in each clone after checking for existing hooks. The pre-commit hook checks staged files for common local databases, private key files and selected credential patterns. Unstage flagged files and move real secrets into runtime configuration. Rotate exposed credentials. This local check can be bypassed and does not cover GitHub web edits or historical commits.
+
+### Aegis operations
+
+Open Account → Open Aegis security dashboard. Only an owner with a permanent password can load /aegis or its summary. Activity is grouped by hour. No monitoring provider receives calendar data.
+
+- For owner authenticator codes, create a random 32-character Base32 secret privately on a trusted computer. With dependencies installed, run `node -e "console.log(new (require('otpauth').Secret)({size:20}).base32)"` locally. Save a recovery copy securely. Enter the key manually in your authenticator with SHA1, six digits and a 30-second interval. Set the same key as the Cloudflare production secret OWNER_TOTP_SECRET. Check a separate browser before closing your existing session. When email verification is also enabled, enter both codes together on the final submission. Removing the secret in Cloudflare and redeploying disables this requirement. Revoke old sessions separately.
+- AEGIS_REPORT_EMAIL enables Monday 09:00 UTC aggregate reports with working Brevo settings. Unrecognized browser notices go to verified addresses when mail is configured. The 30-day recognition cookie never authorizes access. Private browsing or clearing cookies can cause additional notices.
+- Account → Recently deleted Daymark tasks restores regular task deletions with linked records for seven days. It excludes standalone record deletion, plan undo and account removal. Review dependencies after recovery. Hourly pruning removes expired entries.
+- Run `node cloud/isolation.test.mjs` with Node 24 to check fictional account separation, task restoration, SQLite backup integrity and authenticator replay prevention. This does not exercise production D1 Time Travel.
+- Weekly npm update proposals use GitHub Dependabot. Check repository settings for Dependabot availability and security alerts.
