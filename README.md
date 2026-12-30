@@ -49,7 +49,20 @@ Open Account as the owner and select Refresh in Security center. Valid sessions 
 
 D1 stores hourly counters with no account identifiers. The scheduled Worker prunes buckets older than the 168-hour window at the top of each hour. Monitoring adds database writes. For server errors review Cloudflare logs and for unexpected sessions use the account device controls.
 
-The owner-only GET /aegis/summary provides a versioned aggregate report. Future Grok review should require owner opt-in, send only approved fields through the Worker, keep credentials in Cloudflare secrets and treat model output as advice. No external AI access is enabled.
+The owner-only GET /aegis/summary provides a versioned aggregate report. The account page refreshes every two minutes while visible unless emergency controls are open.
+
+### Owner protection
+
+Configure BREVO_API_KEY and MAIL_FROM first. Verify mail delivery before adding these optional Production secrets in Cloudflare Workers.
+
+- AEGIS_ALERT_EMAIL is a trusted destination for blocked sign-ins, service errors and access changes. Each category allows one delivery attempt per hour. Delivery depends on Brevo and D1.
+- OWNER_LOGIN_EMAIL requires a single-use email code after the owner password on new logins. Use a separate protected mailbox from password recovery. Existing sessions stay valid. Keep Cloudflare access available to remove this setting and redeploy if delivery fails. Never share the codes.
+
+Emergency controls require the owner password. Both pause and resume revoke all other sessions. Pause stops member access and future scheduled push runs. It cannot recall delivered data or stop requests already in progress.
+
+### Recovery runbook
+
+Use Cloudflare D1 Time Travel for automatic history. Check the actual retention window in Cloudflare. Before restoring, pause access, export the current database to encrypted private storage and record its bookmark. Restrict Worker traffic and stop scheduled jobs during restoration. Restoring rewinds all accounts including passwords, recovery codes and access controls. Clear sessions, outstanding recovery and login codes, reapply account restrictions and review push subscriptions before reopening. Verify a restore on isolated data before relying on this process.
 
 ### Local commit protection
 

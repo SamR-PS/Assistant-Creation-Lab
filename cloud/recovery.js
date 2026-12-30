@@ -15,12 +15,12 @@ export async function ensureRecovery(query) {
   )`).run();
 }
 
-async function deliver(env,email,content) {
+export async function deliver(env,email,content) {
   const response = await fetch('https://api.brevo.com/v3/smtp/email',{
     method:'POST',
     headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json'},
-    body:JSON.stringify({sender:{name:'Forma',email:env.MAIL_FROM},to:[{email}],
-      subject:'Forma account security',textContent:content})
+    body:JSON.stringify({sender:{name:'Aster',email:env.MAIL_FROM},to:[{email}],
+      subject:'Aster account security',textContent:content})
   });
   if (!response.ok) throw Error('Email delivery failed');
 }
@@ -61,7 +61,7 @@ export async function recovery({path,env,ctx,session,query,data,fail,json,req}) 
         RETURNING uid`,code,now+900000,now,email,now-60000,username).first();
       if (user) {
         const link='https://assistant-creation-lab.sammyraykovich.workers.dev/reset#'+raw;
-        await deliver(env,email,'Choose a new Forma password within 15 minutes. This link works once.\n\n'+link+
+        await deliver(env,email,'Choose a new Aster password within 15 minutes. This link works once.\n\n'+link+
           '\n\nIf you did not request this, ignore the message.');
       }
     })().catch(()=>console.error('Password reset email could not be sent.')));
@@ -83,7 +83,7 @@ export async function recovery({path,env,ctx,session,query,data,fail,json,req}) 
     ON CONFLICT(uid) DO UPDATE SET email=excluded.email,verified=0,code=excluded.code,
     expires=excluded.expires,sent=excluded.sent WHERE sent<?`,id,email,code,now+900000,now,now-60000).run();
   if (!changed.meta.changes) fail(429,'Wait one minute before requesting another code.');
-  try { await deliver(env,email,'Enter this code in Forma to verify your email within 15 minutes: '+raw+
+  try { await deliver(env,email,'Enter this code in Aster to verify your email within 15 minutes: '+raw+
     '\nDo not share this code. Ignore this email if you did not request it.'); }
   catch { fail(502,'Email could not be sent. Ask the owner to check the sender settings.'); }
   return json({message:'Check your inbox and enter the verification code below.'});

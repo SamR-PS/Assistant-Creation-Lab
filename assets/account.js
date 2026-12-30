@@ -62,12 +62,30 @@ for (const form of document.forms) form.onsubmit=event=>{
   event.preventDefault();
   const data=Object.fromEntries(new FormData(form));
   run(async()=>{
+    if(form.id==='aegis/access'){
+      const button=el('#toggleAccess'),out=el('#accessResult');
+      if(!confirm(button.textContent+' and sign out all other sessions?'))return;
+      button.disabled=true;
+      form.reset();
+      try{
+        const result=await api(form.id,{current:data.current,action:button.dataset.action});
+        out.textContent=result.paused?'Member access paused.':'Member access restored.';
+        await refreshSecurity();
+      }catch(error){out.textContent=error.message;}
+      finally{button.disabled=false;}
+      return;
+    }
     if (form.id==='reset') data.token=resetToken;
     if (form.id==='verify') data.email=el('#email [name=email]').value;
     if (form.id==='create') {
       await change({...data,action:'create'});
     } else {
       const result=await api(form.id,{...data,remember:!!data.remember});
+      if(result.challenge){
+        el('#codePrompt').hidden=false;
+        form.elements.loginCode.focus();
+        return;
+      }
       if(form.id==='email') {
         form.elements.current.value='';
         el('#verify').hidden=false;
@@ -100,6 +118,9 @@ if (el('#logout')) run(async()=>{
     el('#aegis').hidden=false;
     el('#refreshSecurity').onclick=refreshSecurity;
     refreshSecurity();
+    setInterval(()=>{
+      if(!document.hidden&&!el('#emergency').open&&!el('#refreshSecurity').disabled)refreshSecurity();
+    },120000);
     el('#admin').hidden=false;
     await list();
   }
@@ -120,7 +141,7 @@ for (const input of document.querySelectorAll('input[type=password]')) {
   const wrapper = document.createElement('div');
   wrapper.className = 'password-field';
   const label = input.closest('label');
-  input.id = 'field-'+input.name;
+  input.id = 'field-'+input.form.id.replace('/','-')+'-'+input.name;
   label.htmlFor = input.id;
   label.after(wrapper);
   const toggle = document.createElement('button');
@@ -155,7 +176,7 @@ async function refreshSecurity(){
   try{
     const data=await api('aegis/summary');
     const {current,recent,week,alerts,lastRun,mail,push}=data;
-    el('#securityAlerts').replaceChildren(...alerts.map(text=>node('li',text)));
+
     el('#securityNow').replaceChildren(...[
       ['Enabled accounts',current.enabled],['Valid sessions',current.sessions],['Limited networks',current.throttled]
     ].map(([label,value])=>{
@@ -172,7 +193,12 @@ async function refreshSecurity(){
     el('#securityServices').textContent=
       'Recovery email '+(mail?'configured':'not configured')+' · Push '+(push?'configured':'not configured')+
       '. Last completed reminder check '+(lastRun?new Date(lastRun).toLocaleString():'unavailable')+'. Delivery is unverified.';
-    el('#securityPreview').textContent=JSON.stringify(data,null,2);
+    const button=el('#toggleAccess');
+    button.dataset.action=data.paused?'unlock':'lock';
+    button.textContent=data.paused?'Resume member access':'Pause member access';
+    if(data.paused)alerts.unshift('Member access and scheduled push reminders are paused.');
+    el('#protection').textContent='Owner email verification '+(data.emailStep?'enabled':'off')+' · Email alerts '+(data.alertsEnabled?'configured':'off');
+    el('#securityAlerts').replaceChildren(...alerts.map(text=>node('li',text)));
     status.textContent='Worker and database responded · '+new Date(data.now).toLocaleString()+
       (alerts.length?'':' · No alert thresholds reached');
     panel.hidden=false;

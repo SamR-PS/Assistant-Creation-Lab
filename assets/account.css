@@ -48,3 +48,7 @@ label:has(+.password-field){margin-bottom:6px}
 #aegis details,#securityServices{margin-top:16px}
 #securityTitle{display:flex;align-items:center;gap:10px;line-height:1.15}
 #securityTitle svg{flex:none;width:36px;height:36px}
+
+#aegis details p{margin:12px 0}
+#toggleAccess[data-action="lock"]{background:#ad303c;color:white}
+#protection{font-size:14px;margin-top:10px}

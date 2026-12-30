@@ -9,11 +9,7 @@
 <section class="panel" id="aegis" hidden aria-labelledby="securityTitle">
 <div class="row"><h3 id="securityTitle">
 <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
- <defs><linearGradient id="aegisBlue" x1="0" y1="0" x2=".8" y2="1">
- <stop stop-color="#28cce7"/><stop offset=".52" stop-color="#366af3"/><stop offset="1" stop-color="#5533c5"/>
- </linearGradient></defs>
- <path fill="url(#aegisBlue)" d="M20 1 36 7v10q0 14-16 22Q4 31 4 17V7Z"/>
- <path fill="#14206b" opacity=".32" d="M20 5 32 9.5V17Q32 28 20 34.5Z"/>
+ <path fill="black" stroke="white" stroke-width="1.4" stroke-linejoin="round" d="M20 1 36 7v10q0 14-16 22Q4 31 4 17V7Z"/>
  <path fill="white" d="M20 7 22.4 15.6 31 18 22.4 20.4 20 29 17.6 20.4 9 18 17.6 15.6Z"/>
 </svg><span>Aegis · Security center</span></h3><button type="button" id="refreshSecurity" class="button">Refresh</button></div>
 <p id="securityStatus" role="status"></p>
@@ -24,9 +20,14 @@
 <table><thead><tr><th>Event</th><th>24 hours</th><th>7 days</th></tr></thead><tbody id="securityEvents"></tbody></table>
 <small>Hourly totals include the current hour. Counts start when monitoring begins and may miss events during outages.</small>
 <p id="securityServices"></p>
-<details><summary>Future AI review · Off</summary>
-<p>No AI provider is connected. Preview the aggregate report here. It contains no names, calendar entries or credentials.</p>
-<pre id="securityPreview"></pre></details>
+<p id="protection"></p>
+<details id="emergency"><summary>Emergency access controls</summary>
+<p>Pausing blocks member sign-ins and stops scheduled push reminders for everyone. The owner can still sign in. Both actions sign out all other sessions. Saved work stays in place.</p>
+<form method="post" id="aegis/access">
+<label>Owner password<input type="password" name="current" autocomplete="current-password" required></label>
+<button id="toggleAccess" class="button" type="submit"></button>
+</form><p id="accessResult" role="status"></p></details>
+<details><summary>Recovery and backups</summary><p>For accidental deletion, open Cloudflare → D1 → assistant-creation-lab-d → Time Travel. Check the available history and export the current database privately before restoring. A restore affects all accounts and can revive old sessions.</p></details>
 </div></section>
 <div id="admin"  class="panel" hidden><h3>Owner settings</h3>
 <p>Add a regular user with their own password and schedule. Only you can manage profiles. Work logs and briefings stay private.</p>

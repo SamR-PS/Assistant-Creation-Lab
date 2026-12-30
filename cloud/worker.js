@@ -1,3 +1,4 @@
+import {controls,ownerCheck,notifyOwner} from './controls.js';
 import upgrade from './migrations/0002_full_build.sql';
 import plannerSettings from './migrations/0004_planner_preferences.sql';
 let upgraded=false;
@@ -55,8 +56,10 @@ async function handle(req,env,ctx) {
     : env.OWNER_SETUP_KEY.length<24 || env.OWNER_SETUP_KEY.length>256
       ? 'Set OWNER_SETUP_KEY to 24–256 characters in Cloudflare and deploy.'
       : '';
+  if(login||cookie)await controls(env.DB);
   const session = !fresh && cookie && await query(`SELECT users.*,expires,remembered FROM sessions
-    JOIN users ON users.id=user_id WHERE token=? AND expires>? AND disabled=0`,token,now).first();
+    JOIN users ON users.id=user_id WHERE token=? AND expires>? AND disabled=0
+    AND (admin=1 OR NOT EXISTS(SELECT 1 FROM security_controls WHERE name='paused'))`,token,now).first();
   const setCookie = (response,value,age) => {
     response.headers.set('Set-Cookie','__Host-forma='+value+'; Secure; HttpOnly; SameSite=Lax; Path=/'+
       (age===undefined?'':'; Max-Age='+age));
@@ -105,13 +108,17 @@ async function handle(req,env,ctx) {
     const user = await query('SELECT * FROM users WHERE username=?',username).first();
     const check = await passwordDigest(data.password,user?.salt||random());
     if (!user || user.disabled || !equal(check,user.digest)) fail(401,'Invalid username or password.');
+    const challenge=await ownerCheck(env,query,user,data,fail,json);
+    if(challenge)return challenge;
     const raw = random()+random(), remember = data.remember===true;
-    await env.DB.batch([
+    const loginBatch=await env.DB.batch([
       query('DELETE FROM attempts WHERE address=?',ip),
       query('DELETE FROM sessions WHERE token=? OR expires<=?',token,now),
-      query(`INSERT INTO sessions SELECT ?,id,?,?,? FROM users WHERE id=? AND digest=? AND disabled=0`,
+      query(`INSERT INTO sessions SELECT ?,id,?,?,? FROM users WHERE id=? AND digest=? AND disabled=0
+        AND (admin=1 OR NOT EXISTS(SELECT 1 FROM security_controls WHERE name='paused'))`,
         await digest(raw),now+(remember?30*day:day),Number(remember),now,user.id,user.digest)
     ]);
+    if(!loginBatch[2].meta.changes)fail(403,'Sign-in paused or account changed.');
     return setCookie(json({next:user.temporary?'/account':'/'}),raw,remember?30*day/1000:undefined);
   }
   if (path==='/logout' && write) {
@@ -156,10 +163,33 @@ async function handle(req,env,ctx) {
     if (page) return redirect('/account');
     fail(403,'Change your temporary password first.');
   }
+  if(path==='/aegis/access'){
+    if(!admin||req.method!=='POST')fail(403,'Owner only.');
+    const action=data.action;
+    if(!['lock','unlock'].includes(action))fail(400,'Invalid action.');
+    const limit=await query(`INSERT INTO attempts VALUES('controls',?,1) ON CONFLICT(address)
+      DO UPDATE SET tries=CASE WHEN until_ms<=? THEN 1 ELSE tries+1 END,
+      until_ms=CASE WHEN until_ms<=? THEN excluded.until_ms ELSE until_ms END RETURNING tries`,
+      now+600000,now,now).first();
+    if(limit.tries>5)fail(429,'Wait ten minutes before trying again.');
+    if(typeof data.current!=='string'||data.current.length>256||
+      !equal(await passwordDigest(data.current,session.salt),session.digest))fail(403,'Check your password.');
+    await env.DB.batch([
+      action==='lock'?query("INSERT OR REPLACE INTO security_controls VALUES('paused',NULL,?)",now):
+        query("DELETE FROM security_controls WHERE name='paused'"),
+      query('DELETE FROM sessions WHERE token<>?',token),
+      query("DELETE FROM attempts WHERE address='controls'")
+    ]);
+    ctx.waitUntil(notifyOwner(env,action));
+    return json({paused:action==='lock'});
+  }
   if(path==='/aegis/summary'){
     if(!admin)fail(403,'Owner access required.');
     if(write)fail(405,'Read only.');
-    return json(await report(env.DB,Boolean(ready(env)),Boolean(keyPair(env))));
+    const paused=Boolean(await query("SELECT 1 FROM security_controls WHERE name='paused'").first());
+    const summary=await report(env.DB,ready(env),!paused&&Boolean(keyPair(env)));
+    summary.push=Boolean(keyPair(env));
+    return json({...summary,paused,emailStep:Boolean(env.OWNER_LOGIN_EMAIL),alertsEnabled:Boolean(env.AEGIS_ALERT_EMAIL&&ready(env))});
   }
   const pushResponse=await pushApi({path,method:req.method,data,id,query,env,requestUrl:url});
   if(pushResponse)return pushResponse;
@@ -394,8 +424,10 @@ export default {
   async scheduled(event,env,ctx) {
     if(new Date(event.scheduledTime).getUTCMinutes()===0)ctx.waitUntil(prune(env.DB));
     if(!keyPair(env))return;
+    await controls(env.DB);
+    if(await env.DB.prepare("SELECT 1 FROM security_controls WHERE name='paused'").first())return;
     ctx.waitUntil(deliverScheduled(event,env).then(()=>count(env.DB,'scheduler'),
-      async error=>{await count(env.DB,'scheduledError');throw error;}));
+      async error=>{await count(env.DB,'scheduledError');await notifyOwner(env,'scheduledError');throw error;}));
   },
   async fetch(req,env,ctx) {
     let result;
@@ -403,7 +435,8 @@ export default {
     catch (error) {
       result = error instanceof Response ? error : json({error:'Request failed.'},{status:500});
     }
-    const kind=observe(req,result.status);
+    const kind=result.status===202?null:observe(req,result.status);
+    if(kind==='limited'||kind==='serverError')ctx.waitUntil(notifyOwner(env,kind));
     if(kind)ctx.waitUntil(count(env.DB,kind));
     const response = new Response(result.body,result);
     response.headers.set('Referrer-Policy','no-referrer');

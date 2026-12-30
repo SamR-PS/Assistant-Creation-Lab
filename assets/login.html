@@ -9,6 +9,7 @@
 <form id="login" method="post">
 <label>Username<input name="username" required autocomplete="username" autocapitalize="none"></label>
 <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+<label id="codePrompt" hidden>Enter the code emailed to the owner within ten minutes. Clear it to request a new code after one minute.<input name="loginCode" autocomplete="one-time-code" autocapitalize="none" maxlength="12"></label>
 <label><input type="checkbox" name="remember"> Remember me for 30 days</label>
 <button class="button">Sign in</button></form>
 <p role="alert"></p><p><a href="/forgot">Forgot password?</a></p><small>Need access? Ask the administrator for a username or a password reset.</small>
