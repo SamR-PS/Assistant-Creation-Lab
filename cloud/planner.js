@@ -6,9 +6,9 @@ const unpack = row => ({...JSON.parse(row.body),id:row.id});
 
 export async function planner({url,method,data:d,id,admin,query,fail,json}) {
   const path = url.pathname;
-  const owner = Number(url.searchParams.get('profile') || id);
-  if (owner!==id && (!admin || !Number.isSafeInteger(owner) ||
-      !await query('SELECT id FROM users WHERE id=? AND disabled=0',owner).first())) fail(403,'Profile unavailable.');
+  const requestedOwner=url.searchParams.get('profile');
+  if(requestedOwner&&Number(requestedOwner)!==id)fail(403,'Sign in to that account to view its Daymark schedule.');
+  const owner=id;
   const match = path.match(/^\/(tasks|records)(?:\/(\d+))?$/);
   const invalid = () => fail(400,'Check the required fields and date order.');
   if (match) {
