@@ -221,7 +221,7 @@
   ['Meetings and records','In Records, add standalone events or link records to tasks. Click a record to edit or reschedule its date, or delete it. Add meetings or events with a time, reminder and notes, milestones, action-item checklists, submissions, outcome reviews and follow-up dates. Mark action items complete when they are done.'],
   ['Work logs and briefings','Add a dated Work log with completed work, decisions, results, progress, blockers, deliverables or next steps. Confirm the log to include it in a weekly briefing. In Briefing, generate a draft for a week, edit it and save it. Nothing is sent.'],
   ['Widgets','Add and arrange dashboard widgets such as a clock, workload, deadlines or notes. Widget choices stay in this browser. Market and news widgets are manual notes, not live feeds.'],
-  ['Astra assistant','Click the floating Astra star and choose Beta to describe a task, record, or event in plain language. Review the draft and choose Task, Record, Event, Task and event, or Delete a task. Beta suggests task effort from 10, 20, 40, 60, 120, or 120+ minutes. Event reminders can be set per event. Choose AI to see its under construction status.'],
+  ['Astra assistant','1. Open Astra and choose Beta.\n2. Describe what you want to do and include a date.\n3. Choose Task, Record, Event, Task and event, or Delete a task.\n4. Review the fields and fill in anything missing. Records may need a task link; meetings and events can stand alone.\n5. Add the draft to Daymark. Effort suggestions are editable. AI mode is under construction.'],
   ['Content calendar','In Content, make Instagram or LinkedIn drafts and preview captions, images, crops and carousels. Save revisions or approve a version for review. Daymark does not publish posts. Record publishing and metrics manually.'],
   ['Reminders and appearance','Choose Reminders near the Dashboard heading to set task, deadline, meeting, event, follow-up and daily check-in reminders. Browser notifications need permission and Daymark open. Use the sun/moon button for light or dark mode. Your theme stays saved on this device.'],
   ['Profiles and help','The gear opens account settings. Each profile has its own schedule. The Tour button in the top bar reopens this guide whenever you need it.']
@@ -229,7 +229,7 @@
  let index=0;
  const title=tour.querySelector('#tourTitle'),body=tour.querySelector('#tourBody'),step=tour.querySelector('#tourStep'),dots=tour.querySelector('#tourDots'),back=tour.querySelector('#tourBack'),next=tour.querySelector('#tourNext');
  function render(){
-  title.textContent=steps[index][0];body.textContent=steps[index][1];step.textContent=`${index+1} of ${steps.length}`;
+  title.textContent=steps[index][0];body.textContent=steps[index][1];body.style.whiteSpace='pre-line';step.textContent=`${index+1} of ${steps.length}`;
   back.disabled=index===0;next.textContent=index===steps.length-1?'Finish':'Next';dots.replaceChildren();
   steps.forEach((_,i)=>{const dot=document.createElement('span');dot.className=i===index?'current':'';dots.append(dot);});
  }
