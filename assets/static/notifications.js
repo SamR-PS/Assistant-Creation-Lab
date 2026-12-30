@@ -82,12 +82,14 @@
     if (preferences.meetings) {
       const lead = Number(preferences.meetingLead)||0;
       for (const item of records) {
-        if (item.kind!=='Meeting' || item.done || item.day!==today || !item.time) continue;
+        if (!['Meeting','Event'].includes(item.kind) || item.done || !item.time) continue;
+        const itemLead=Number.isInteger(item.reminder_minutes)?item.reminder_minutes:lead;
         const start = new Date(`${item.day}T${item.time}:00`);
-        const reminder = new Date(start.getTime()-lead*60000);
-        const active = lead===0 ? now>=start && now<new Date(start.getTime()+60000) : now>=reminder && now<start;
-        if (active && saveSent(`meeting:${item.id}:${today}`)) {
-          say(lead?`Meeting in ${lead} minutes`:'Meeting starting now',item.title,`meeting-${item.id}-${today}`);
+        const reminder = new Date(start.getTime()-itemLead*60000);
+        const active = itemLead===0 ? now>=start && now<new Date(start.getTime()+60000) : now>=reminder && now<start;
+        if (active && saveSent(`event:${item.id}:${today}`)) {
+          const remaining=Math.max(0,Math.ceil((start-now)/60000));
+          say(remaining?`${item.kind} in ${remaining} minutes`:`${item.kind} starting now`,`${item.title} · Starts at ${item.time}`,`event-${item.id}-${today}`);
         }
       }
     }

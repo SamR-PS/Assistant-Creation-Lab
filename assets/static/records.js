@@ -50,7 +50,7 @@
     for (const input of fields) {
       if (!record || !input.name) continue;
       if (input.type === 'checkbox') input.checked = !!record[input.name];
-      else input.value = record[input.name] || '';
+      else input.value = record[input.name] ?? '';
     }
     showFields();
     form.querySelector('[role=alert]').textContent = '';
@@ -85,7 +85,7 @@
     const button = form.querySelector('.primary');
     button.disabled = true;
     try {
-      await persist({...data,id:active?.id,task_id:fields.task_id.value?Number(data.task_id):null,kind:fields.kind.value,
+      await persist({...data,id:active?.id,task_id:fields.task_id.value?Number(data.task_id):null,reminder_minutes:data.reminder_minutes===''?null:Number(data.reminder_minutes),kind:fields.kind.value,
         confirmed:fields.confirmed.checked,done:fields.done.checked});
       if (taskFilter.value) taskFilter.value = data.task_id;
       if (kindFilter.value) kindFilter.value = fields.kind.value;

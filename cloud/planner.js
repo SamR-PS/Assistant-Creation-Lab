@@ -61,7 +61,7 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
       result = await (key ? query('UPDATE tasks SET body=? WHERE id=? AND owner=? RETURNING id',body,key,owner)
         : query('INSERT INTO tasks(owner,body) VALUES(?,?) RETURNING id',owner,body)).first();
     } else {
-      const {task_id,title,kind,day:date,follow_up,time='',notes='',submission_status='',grade='',feedback=''} = d;
+      const {task_id,title,kind,day:date,follow_up,time='',reminder_minutes=null,notes='',submission_status='',grade='',feedback=''} = d;
       const standalone=['Meeting','Event'].includes(kind)&&task_id==null;
       if ((!standalone&&(!Number.isSafeInteger(task_id)||task_id<=0)) || !text(title,160) || !day(date) ||
           (follow_up && (!day(follow_up) || follow_up<date)) ||
@@ -69,9 +69,10 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
           typeof notes!=='string'||notes.length>3000||typeof grade!=='string'||grade.length>120||
           typeof feedback!=='string'||feedback.length>3000||typeof submission_status!=='string'||submission_status.length>40) invalid();
       if (['Meeting','Event'].includes(kind) && time && (typeof time!=='string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))) invalid();
+      if (reminder_minutes!==null && (!Number.isInteger(reminder_minutes)||reminder_minutes<0||reminder_minutes>1440)) invalid();
       if (kind==='Submission' && !['Planned','Submitted','Returned','Needs revision'].includes(submission_status)) invalid();
       const log = kind==='Work log';
-      value = {task_id:standalone?null:task_id,owner:id,title,kind,day:date,follow_up:follow_up||'',time:['Meeting','Event'].includes(kind)?time:'',
+      value = {task_id:standalone?null:task_id,owner:id,title,kind,day:date,follow_up:follow_up||'',time:['Meeting','Event'].includes(kind)?time:'',reminder_minutes:['Meeting','Event'].includes(kind)?reminder_minutes:null,
         notes:notes.trim(),submission_status:kind==='Submission'?submission_status:'',grade:grade.trim(),feedback:feedback.trim(),
         done:!log && d.done===true,confirmed:log && d.confirmed===true};
       if (log) {

@@ -419,3 +419,5 @@ html[data-theme=dark] .task-controls .danger{background:#492927;color:#ffc4bd}
 .beta-draft input,.beta-draft select,.beta-draft textarea{width:100%;margin-top:5px}
 .beta-draft .wide{grid-column:1/-1}
 @media(max-width:650px){.beta-fields{grid-template-columns:minmax(0,1fr)}.beta-fields .wide{grid-column:auto}.assistant-mode{width:max-content}.beta-draft{padding:11px}}
+.beta-draft #saveEvent.danger{color:#fff;background:#b3433b}
+.beta-draft #saveEvent.danger:hover{background:#96362f}
