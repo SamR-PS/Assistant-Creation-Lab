@@ -82,6 +82,7 @@
     for(const time of times)value=value.replace(time.raw,' ');
     if(duration)value=value.replace(duration[0],' ');
     value=value.replace(/\b(?:and\s+)?(?:i(?:'ll| will) be back|i(?:'ll| will) return|back around|until|through)\b.*$/i,' ')
+      .replace(/\btarget(?:\s+completion)?(?:\s+date)?\b.*$/i,' ')
       .replace(/\b(?:due(?:\s+date)?|deadline|by)\b.*$/i,' ')
       .replace(/\b(?:on|at|around|about|and then|then|for)\b/gi,' ')
       .replace(/[,.!?;:]+/g,' ').replace(/\s+/g,' ').trim();
@@ -96,21 +97,22 @@
   }
   function parseBeta(text){
     const dates=dateMentions(text);if(!dates.length)throw Error('Add a date such as “January 12, 2027,” “tomorrow,” or “next Tuesday.”');
-    const times=parseTimes(text), duration=text.match(/\bfor\s+(\d+)\s*(minutes?|mins?|hours?|hrs?)\b/i);
+    const times=parseTimes(text), duration=text.match(/\b(?:for\s+)?(\d+)\s*(minutes?|mins?|hours?|hrs?)\b/i);
     let minutes=duration?(+duration[1]*(/hour|hr/i.test(duration[2])?60:1)):effortEstimate(text);
     if(minutes<1||minutes>1440)throw Error('Estimated task time must be between 1 and 1,440 minutes.');
-    const dueHint=text.search(/\b(?:due|deadline|by)\b/i);
+    const dueHint=text.search(/\b(?:due|deadline|by)\b/i),targetHint=text.search(/\btarget(?:\s+completion)?(?:\s+date)?\b/i);
     let dueDate=dueHint>=0?dates.find(item=>item.start>=dueHint):null;
     if(!dueDate&&dates.length>1)dueDate=dates[dates.length-1];
     dueDate??=dates[0];
-    let plannedDate=dates.find(item=>item!==dueDate)||dueDate;
+    const targetDate=targetHint>=0?dates.find(item=>item.start>=targetHint&&item!==dueDate):null;
+    let plannedDate=dates.find(item=>item!==dueDate&&item!==targetDate)||dueDate;
     const title=cleanTitle(text,dates,times,duration);
     if(!title)throw Error('Tell me what you want to do so I can name the draft.');
     const eventWords=/\b(meeting|meet|call|appointment|conference|road trip|trip|party|concert|event|flight|visit|doctor|game|practice)\b/i.test(text);
     const explicitTask=/\b(task|assignment|homework|remind me to|need to|have to|should|submit|finish|complete|study|work on)\b/i.test(text);
     const suggested=eventWords&&!explicitTask?'event':'task';
     return {title:title[0].toUpperCase()+title.slice(1),suggested,dates,times,minutes,
-      assigned:today(),planned:plannedDate.day,target:dueDate.day,due:dueDate.day,
+      assigned:today(),planned:plannedDate.day,target:targetDate?.day||dueDate.day,due:dueDate.day,
       start:times[0]?.value||'',eventDay:plannedDate.day,
       notes:['From your message: '+text.trim(),times[1]?'End time: '+times[1].display:''].filter(Boolean).join('\n')};
   }
@@ -123,6 +125,133 @@
     $('#effortHint').textContent='Beta’s rough estimate is '+(minutes>120?'120+ minutes':minutes+' minutes')+'. This is a simple keyword-based guess, not an AI judgment; change it to fit your work.';
   }
   $('#taskMinutes').onchange=()=>{$('#taskCustomMinutes').hidden=!['120+','custom'].includes($('#taskMinutes').value);};
+  // Multi-item Beta planning stays deterministic and review-first. Preferences
+  // and every saved task are scoped to the signed-in Daymark account.
+  const planPanel=$('#betaPlanPanel'), planReview=$('#planReview');
+  const defaultPlannerPreferences={workDays:[1,2,3,4,5],start:'16:00',end:'20:00',maxMinutes:240,breakMinutes:10};
+  let plannerPreferences={...defaultPlannerPreferences}, proposedPlan=[], undoPlanItems=[], plannerPreferencesReady=Promise.resolve();
+  const api=async(path,options={})=>{
+    const response=await (window.daymarkRequest?window.daymarkRequest(path,options):fetch(path,options));
+    const body=await response.json().catch(()=>({}));
+    if(!response.ok)throw Error(body.error||'Daymark could not complete that request.');
+    return body;
+  };
+  const minuteOf=time=>{const [hour,minute]=String(time||'').split(':').map(Number);return hour*60+minute;};
+  const clockOf=minute=>String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
+  const dayLabel=key=>new Date(key+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  async function loadPlannerPreferences(){
+    const status=$('#plannerPreferencesStatus');
+    try{plannerPreferences={...defaultPlannerPreferences,...await api('/assistant/preferences')};}
+    catch(error){status.textContent='Could not load saved preferences: '+error.message;return;}
+    const form=$('#plannerPreferences');
+    for(const box of form.querySelectorAll('[name="workDays"]'))box.checked=plannerPreferences.workDays.includes(Number(box.value));
+    for(const key of ['start','end','maxMinutes','breakMinutes'])form.elements[key].value=String(plannerPreferences[key]);
+    status.textContent='Preferences are saved for this account.';
+  }
+  $('#plannerPreferences').addEventListener('submit',async event=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),status=$('#plannerPreferencesStatus');
+    const preferences={workDays:[...form.querySelectorAll('[name="workDays"]:checked')].map(box=>Number(box.value)),start:form.elements.start.value,end:form.elements.end.value,maxMinutes:Number(form.elements.maxMinutes.value),breakMinutes:Number(form.elements.breakMinutes.value)};
+    button.disabled=true;status.textContent='Saving preferences…';
+    try{plannerPreferences=await api('/assistant/preferences',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({preferences})});status.textContent='Preferences saved for this account.';}
+    catch(error){status.textContent=error.message;}
+    finally{button.disabled=false;}
+  });
+  $('#openPlanBuilder').onclick=()=>{planPanel.hidden=!planPanel.hidden;if(!planPanel.hidden){plannerPreferencesReady=loadPlannerPreferences();$('#betaPlanRequest').focus();}};
+  $('#closePlanBuilder').onclick=()=>{planPanel.hidden=true;};
+  function schedulePlan(drafts){
+    const now=today(), days=plannerPreferences.workDays;
+    const rows=[],work= new Map(),busy=new Map();
+    const ensure=(map,key)=>{if(!map.has(key))map.set(key,[]);return map.get(key);};
+    // Reserve existing open task time first, including recurring occurrences.
+    for(const master of window.daymarkTasks||[]){if(master.status==='Completed')continue;
+      for(let offset=0;offset<370;offset++){
+        const key=addDays(now,offset),occ=window.daymarkRecurrence?.taskAt(master,key);
+        if(!occ||occ.planned!==key||occ.occurrenceDone)continue;
+        ensure(work,key).push({start:occ.start_time?minuteOf(occ.start_time):minuteOf(plannerPreferences.start),end:(occ.start_time?minuteOf(occ.start_time):minuteOf(plannerPreferences.start))+Math.max(1,Number(occ.minutes)||0),title:occ.name});
+      }
+    }
+    // Reserve timed meetings and events. Explicit end times in notes are used
+    // when present; otherwise a conservative one-hour block is assumed.
+    for(const record of window.daymarkRecords||[]){if(record.done||record.repeat_skipped?.includes(record.day)||!record.time)continue;
+      const endMatch=String(record.notes||'').match(/End time:\s*((?:[01]\d|2[0-3]):[0-5]\d)/i),length=endMatch?Math.max(15,minuteOf(endMatch[1])-minuteOf(record.time)):60;
+      for(let offset=0;offset<370;offset++){
+        const key=addDays(now,offset),occ=window.daymarkRecurrence?.recordAt(record,key);
+        if(!occ||occ.day!==key||occ.occurrenceSkipped)continue;
+        ensure(busy,key).push({start:minuteOf(occ.time),end:minuteOf(occ.time)+length,title:occ.title});
+      }
+    }
+    const ordered=[...drafts].sort((a,b)=>a.due.localeCompare(b.due)||b.minutes-a.minutes);
+    for(const draft of ordered){
+      const earliest=draft.planned<now?now:draft.planned,deadline=draft.due;
+      let placed=null;
+      for(let key=earliest;key<=deadline;key=addDays(key,1)){
+        const date=new Date(key+'T12:00:00');if(!days.includes(date.getDay()))continue;
+        const occupied=[...ensure(work,key),...ensure(busy,key)].sort((a,b)=>a.start-b.start);
+        let cursor=minuteOf(plannerPreferences.start),daily=ensure(work,key).reduce((total,block)=>total+Math.max(0,block.end-block.start),0);
+        const limit=Math.min(minuteOf(plannerPreferences.end),minuteOf(plannerPreferences.start)+plannerPreferences.maxMinutes);
+        if(daily+draft.minutes>plannerPreferences.maxMinutes)continue;
+        for(const block of occupied){
+          if(block.start-cursor>=draft.minutes){placed={day:key,start:cursor};break;}
+          cursor=Math.max(cursor,block.end+plannerPreferences.breakMinutes);
+          if(cursor+draft.minutes>limit)break;
+        }
+        if(!placed&&cursor+draft.minutes<=limit)placed={day:key,start:cursor};
+        if(placed){ensure(work,key).push({start:placed.start,end:placed.start+draft.minutes,title:draft.title});break;}
+      }
+      if(placed)rows.push({...draft,placed,start_time:clockOf(placed.start)});
+      else rows.push({...draft,placed:null,start_time:''});
+    }
+    return {rows};
+  }
+  function renderPlan(){
+    const list=$('#planRows');list.replaceChildren();let count=0;
+    for(const [index,item] of proposedPlan.entries()){
+      const row=document.createElement('label');row.className='plan-row'+(item.placed?'':' unscheduled');
+      if(item.placed){const check=document.createElement('input');check.type='checkbox';check.checked=true;check.dataset.planIndex=String(index);row.append(check);count++;}
+      else{const marker=document.createElement('span');marker.className='plan-unavailable';marker.textContent='!';row.append(marker);}
+      const text=document.createElement('span');text.className='plan-row-copy';
+      const name=document.createElement('strong');name.textContent=item.title;
+      const detail=document.createElement('small');detail.textContent=item.placed?`${dayLabel(item.placed.day)} · ${item.start_time} · ${item.minutes} min · target ${dayLabel(item.target)} · due ${dayLabel(item.due)}`:`Could not fit before ${dayLabel(item.due)} · ${item.minutes} min`;
+      text.append(name,detail);row.append(text);list.append(row);
+    }
+    $('#planSummary').textContent=`${count} of ${proposedPlan.length} tasks fit your current preferences. Unchecked tasks will not be saved.`;
+    $('#planWarnings').textContent=proposedPlan.some(item=>!item.placed)?'Some tasks do not fit. Change work hours, capacity, estimates, or due dates, then build the preview again.': 'Review each date and time. Select the tasks you want Daymark to save.';
+    $('#applyPlan').disabled=count===0;$('#undoPlan').hidden=true;planReview.hidden=false;
+  }
+  $('#buildPlan').onclick=async()=>{
+    await plannerPreferencesReady;
+    const lines=$('#betaPlanRequest').value.split(/[\n;]+/).map(line=>line.trim()).filter(Boolean),errors=[];
+    if(!lines.length){$('#planWarnings').textContent='Enter one task per line to build a preview.';planReview.hidden=false;return;}
+    if(lines.length>20){$('#planWarnings').textContent='Plan up to 20 tasks at a time.';planReview.hidden=false;return;}
+    const drafts=[];
+    lines.forEach((line,index)=>{try{
+      const parsed=parseBeta(line);if(parsed.suggested==='event')throw Error('This looks like a meeting or event. Use the regular Beta draft for calendar events.');
+      const dueHint=line.search(/\b(?:due|deadline|by)\b/i);if(dueHint<0)throw Error('Add “due” and a date so Beta knows the deadline.');
+      if(parsed.target<parsed.planned||parsed.target>parsed.due)throw Error('Use dates in this order: work day, target completion, official due date.');
+      const startDay=dueHint>=0&&parsed.dates.length===1?today():parsed.planned;
+      drafts.push({...parsed,planned:startDay<today()?today():startDay});
+    }catch(error){errors.push(`Line ${index+1}: ${error.message}`);}});
+    if(errors.length){$('#planRows').replaceChildren();$('#planSummary').textContent=`${errors.length} line${errors.length===1?' needs':'s need'} a change before Beta can build a schedule.`;$('#planWarnings').textContent=errors.join('\n');$('#planWarnings').style.whiteSpace='pre-line';$('#planReview').hidden=false;return;}
+    const result=schedulePlan(drafts);proposedPlan=result.rows;$('#planWarnings').style.whiteSpace='';renderPlan();
+  };
+  $('#applyPlan').onclick=async buttonEvent=>{
+    const button=buttonEvent.currentTarget,selected=[...$('#planRows').querySelectorAll('input[type="checkbox"]:checked')].map(box=>proposedPlan[Number(box.dataset.planIndex)]).filter(item=>item?.placed);
+    if(!selected.length)return;
+    button.disabled=true;$('#planWarnings').textContent='Saving your selected tasks…';
+    try{
+      const result=await api('/assistant/commit-plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:selected.map(item=>({name:item.title,project:'',minutes:item.minutes,assigned:today(),planned:item.placed.day,target:item.target,due:item.due,start_time:item.start_time}))})});
+      window.daymarkTasks??=[];window.daymarkTasks.push(...result.items);window.dispatchEvent(new Event('tasksChanged'));window.daymarkRender?.();undoPlanItems=result.items;
+      $('#planWarnings').textContent=`Saved ${result.items.length} task${result.items.length===1?'':'s'} to your schedule.`;$('#undoPlan').hidden=false;$('#undoPlan').disabled=false;
+    }catch(error){$('#planWarnings').textContent=error.message;}
+    finally{button.disabled=false;}
+  };
+  $('#undoPlan').onclick=async buttonEvent=>{
+    const button=buttonEvent.currentTarget;if(!undoPlanItems.length)return;button.disabled=true;
+    try{const result=await api('/assistant/undo-plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:undoPlanItems.map(item=>item.id),expected:undoPlanItems})});
+      const deleted=new Set(result.deleted);window.daymarkTasks=(window.daymarkTasks||[]).filter(item=>!deleted.has(item.id));window.dispatchEvent(new Event('tasksChanged'));window.daymarkRender?.();undoPlanItems=[];button.hidden=true;$('#planWarnings').textContent='The plan was removed.';
+    }catch(error){$('#planWarnings').textContent=error.message+' Your data was kept.';}
+    finally{button.disabled=false;}
+  };
   function updateDraftType(){
     if(!currentDraft)return;
     let type=$('#betaCreateType').value;if(type==='auto')type=currentDraft.suggested;
@@ -239,7 +368,7 @@
   ['Meetings and records','In Records, add standalone events or link records to tasks. Meetings and events can repeat; open one of its dates to skip or restore just that occurrence. Times use the device time zone shown in the form. Click a record to edit or reschedule it, or delete it. Add milestones, action items, submissions, outcome reviews and follow-up dates too.'],
   ['Work logs and briefings','Add a dated Work log with completed work, decisions, results, progress, blockers, deliverables or next steps. Confirm the log to include it in a weekly briefing. In Briefing, generate a draft for a week, edit it and save it. Nothing is sent.'],
   ['Widgets','Add and arrange dashboard widgets such as a clock, workload, deadlines or notes. Widget choices stay in this browser. Market and news widgets are manual notes, not live feeds.'],
-  ['Astra assistant','1. Open Astra and choose Beta.\n2. Describe what you want to do and include a date, or choose Enter task manually.\n3. Choose Task, Record, Event, Task and event, or Delete a task.\n4. Review the fields and fill in anything missing. Records may need a task link; meetings and events can stand alone.\n5. Add the draft to Daymark. Effort suggestions are editable. AI mode is under construction.'],
+  ['Astra assistant','1. Open Astra and choose Beta.\n2. Describe one task and include a date, or choose Enter task manually.\n3. Choose Task, Record, Event, Task and event, or Delete a task.\n4. Review the fields and fill in anything missing. Records may need a task link; meetings and events can stand alone.\n5. For a group of tasks, choose Plan several tasks and put one task on each line with an estimate and due date.\n6. Open My work hours and workload to save your available days, hours, daily limit and break length.\n7. Build the preview, review the proposed dates and times, uncheck anything you do not want, then add selected tasks. You can undo the saved plan while its tasks remain unchanged and unlinked.\n8. Beta uses clear rules, not an AI model. AI mode is under construction.'],
   ['Content calendar','In Content, make Instagram or LinkedIn drafts and preview captions, images, crops and carousels. Save revisions or approve a version for review. Daymark does not publish posts. Record publishing and metrics manually.'],
   ['Reminders and appearance','Choose Reminders near the Dashboard heading to set task, deadline, meeting, event, follow-up and daily check-in reminders. Browser notifications need permission and Daymark open. Use the sun/moon button for light or dark mode. Your theme stays saved on this device.'],
   ['Profiles and help','The gear opens account settings. Each profile has its own schedule. The Tour button in the top bar reopens this guide whenever you need it.']

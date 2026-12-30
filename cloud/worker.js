@@ -1,4 +1,5 @@
 import upgrade from './migrations/0002_full_build.sql';
+import plannerSettings from './migrations/0004_planner_preferences.sql';
 let upgraded=false;
 import {ready,address,ensureRecovery,recovery} from './recovery.js';
 import schema from './migrations/0001.sql';
@@ -162,7 +163,8 @@ async function handle(req,env,ctx) {
     return json({});
   }
   if (!upgraded && (path.startsWith('/assistant/') || path.startsWith('/content') || (path==='/profiles' && data.action==='remove'))) {
-    await env.DB.batch(upgrade.split(';').map(sql=>sql.trim()).filter(Boolean).map(sql=>env.DB.prepare(sql)));
+    const statements=[...upgrade.split(';'),...plannerSettings.split(';')].map(sql=>sql.trim()).filter(Boolean);
+    await env.DB.batch(statements.map(sql=>env.DB.prepare(sql)));
     upgraded=true;
   }
   if (path==='/profiles') {
@@ -191,6 +193,7 @@ async function handle(req,env,ctx) {
       statements.push(query('DELETE FROM records WHERE task_id IN (SELECT id FROM tasks WHERE owner=?) OR json_extract(body,"$.owner")=?',uid,uid),
         query('DELETE FROM tasks WHERE owner=?',uid),query('DELETE FROM briefs WHERE owner=?',uid),
         query('DELETE FROM content_posts WHERE owner=?',uid),
+        query('DELETE FROM planner_preferences WHERE owner=?',uid),
         query('DELETE FROM assistant_usage WHERE owner=?',uid),
         query('DELETE FROM assistant_feedback WHERE owner=?',uid),
         query('DELETE FROM users WHERE id=? AND admin=0',uid));
@@ -237,6 +240,73 @@ async function handle(req,env,ctx) {
     if(!saved) fail(404,'Unknown post.');
     return json({...value,id:saved.id});
   }
+  if(path==='/assistant/preferences'){
+    const defaults={workDays:[1,2,3,4,5],start:'16:00',end:'20:00',maxMinutes:240,breakMinutes:10};
+    if(req.method==='GET'){
+      const row=await query('SELECT body FROM planner_preferences WHERE owner=?',id).first();
+      return json(row?JSON.parse(row.body):defaults);
+    }
+    if(req.method!=='PUT')fail(405,'Unsupported method');
+    const value=data.preferences;
+    const validTime=time=>typeof time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time);
+    if(!value||typeof value!=='object'||Array.isArray(value)||!Array.isArray(value.workDays)||
+      value.workDays.length<1||value.workDays.length>7||value.workDays.some(day=>!Number.isInteger(day)||day<0||day>6)||
+      new Set(value.workDays).size!==value.workDays.length||!validTime(value.start)||!validTime(value.end)||value.start>=value.end||
+      !Number.isInteger(value.maxMinutes)||value.maxMinutes<30||value.maxMinutes>720||value.maxMinutes%5||
+      !Number.isInteger(value.breakMinutes)||value.breakMinutes<0||value.breakMinutes>60||value.breakMinutes%5)
+      fail(400,'Check your available days, hours, daily limit and break length.');
+    const clean={...defaults,workDays:[...value.workDays].sort(),start:value.start,end:value.end,
+      maxMinutes:value.maxMinutes,breakMinutes:value.breakMinutes};
+    await query(`INSERT INTO planner_preferences(owner,body,updated) VALUES(?,?,?)
+      ON CONFLICT(owner) DO UPDATE SET body=excluded.body,updated=excluded.updated`,id,JSON.stringify(clean),now).run();
+    return json(clean);
+  }
+  if(path==='/assistant/commit-plan'&&req.method==='POST'){
+    if(!Array.isArray(data.items)||data.items.length<1||data.items.length>20)
+      fail(400,'Choose 1–20 planned tasks to add.');
+    const validDay=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\d$/.test(value)&&
+      Number.isFinite(Date.parse(value))&&new Date(value).toISOString().startsWith(value);
+    const items=data.items.map(item=>({name:item?.name,project:item?.project??'',minutes:item?.minutes,
+      assigned:item?.assigned,planned:item?.planned,target:item?.target,due:item?.due,
+      status:'Not started',start_time:item?.start_time??'',dependencies:[],repeat:null,repeat_done:[]}));
+    for(const item of items){
+      if(typeof item.name!=='string'||!item.name.trim()||item.name.length>120||typeof item.project!=='string'||item.project.length>120||
+        !Number.isInteger(item.minutes)||item.minutes<1||item.minutes>1440||
+        ![item.assigned,item.planned,item.target,item.due].every(validDay)||
+        item.assigned>item.planned||item.planned>item.target||item.target>item.due||
+        (item.start_time&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(item.start_time)))
+        fail(400,'One or more planned tasks have invalid fields or dates.');
+      item.name=item.name.trim();item.project=item.project.trim();
+    }
+    const inserted=await env.DB.batch(items.map(item=>query('INSERT INTO tasks(owner,body) VALUES(?,?) RETURNING id',id,JSON.stringify(item))));
+    const saved=inserted.map((result,index)=>({ ...items[index],id:result.results?.[0]?.id }));
+    if(saved.some(item=>!Number.isSafeInteger(item.id)))fail(500,'The schedule could not be confirmed. Reload your tasks before retrying.');
+    return json({items:saved});
+  }
+  if(path==='/assistant/undo-plan'&&req.method==='POST'){
+    const ids=data.ids,expected=data.expected;
+    if(!Array.isArray(ids)||ids.length<1||ids.length>20||ids.some(value=>!Number.isSafeInteger(value)||value<=0)||new Set(ids).size!==ids.length||
+      !Array.isArray(expected)||expected.length!==ids.length||expected.some(item=>!item||!Number.isSafeInteger(item.id)||!ids.includes(item.id)))
+      fail(400,'Choose a valid recent plan to undo.');
+    const marks=ids.map(()=>'?').join(',');
+    const existing=(await query(`SELECT id,body FROM tasks WHERE owner=? AND id IN (${marks})`,id,...ids).all()).results;
+    if(existing.length!==ids.length)fail(409,'Some tasks changed or are no longer available; undo is no longer possible.');
+    const expectedById=new Map(expected.map(item=>[item.id,item]));
+    if(existing.some(row=>{const {id:expectedId,...expectedBody}=expectedById.get(row.id);return expectedId!==row.id||JSON.stringify(JSON.parse(row.body))!==JSON.stringify(expectedBody);}))
+      fail(409,'A task in this plan has changed. Your updated schedule was kept.');
+    if(await query(`SELECT id FROM records WHERE task_id IN (${marks}) LIMIT 1`,...ids).first())
+      fail(409,'A record is linked to this plan. Delete or move that record before undoing.');
+    const allTasks=(await query('SELECT id,body FROM tasks WHERE owner=?',id).all()).results;
+    const selected=new Set(ids);
+    const linked=allTasks.some(row=>!selected.has(row.id)&&
+      (JSON.parse(row.body).dependencies||[]).some(dependency=>selected.has(dependency)));
+    if(linked)fail(409,'Another task depends on this plan. Update that dependency before undoing.');
+    await query(`DELETE FROM tasks WHERE owner=? AND id IN (${marks})`,id,...ids).run();
+    return json({deleted:ids});
+  }
+  if(path==='/assistant/commit-plan'&&req.method!=='POST')fail(405,'Unsupported method');
+  if(path==='/assistant/undo-plan'&&req.method!=='POST')fail(405,'Unsupported method');
+  if(path==='/assistant/preferences'&&req.method!=='GET'&&req.method!=='PUT')fail(405,'Unsupported method');
   if(path==='/assistant/status'&&!write){
     return json({enabled:false,status:'under_construction'});
   }

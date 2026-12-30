@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS planner_preferences (
+ owner INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ body TEXT NOT NULL,
+ updated INTEGER NOT NULL
+);
