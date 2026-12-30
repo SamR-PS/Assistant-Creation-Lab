@@ -22,13 +22,13 @@
 <div class="intro-actions"><button class="secondary" id="reminderSettings" data-icon="bell">Reminders</button><button class="primary" id="add" data-icon="plus">Add task</button></div></div>
 <button id="assistantLauncher" class="assistant-launcher" type="button" aria-label="Open Astra assistant" aria-expanded="false"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 28.7 19.3 45 24l-16.3 4.7L24 45l-4.7-16.3L3 24l16.3-4.7Z"/><circle cx="36" cy="11" r="2"/></svg><span>Astra</span></button>
 <section id="assistant" class="assistant-panel" aria-label="Astra assistant" hidden>
- <div class="line"><div><h2 data-icon="spark">Daymark assistant</h2><p class="subtle">Check your schedule, ask a question or draft a plan.</p></div><span id="assistantState" class="assistant-state">Checking AI setup…</span></div>
+ <div class="line"><div><h2 data-icon="spark">Astra</h2><p class="subtle">The Astra AI model is under construction. Use the quick schedule summaries below while it’s being built.</p></div><span id="assistantState" class="assistant-state under-construction">Under construction</span></div>
  <div class="assistant-tools">
   <button id="reviewDay">Selected day</button><button id="reviewDeadlines">Upcoming deadlines</button>
   <button id="reviewWeek">Week ahead</button>
  </div>
  <p id="scheduleAnswer" role="status" hidden></p>
-<label for="assistantRequest">Message Astra</label>
+<label for="assistantRequest">AI chat (under construction)</label>
  <textarea id="assistantRequest" rows="2" maxlength="4000" placeholder="Example: Finish the biology report by Thursday, work on it in two 45-minute blocks, and keep Wednesday afternoon free for my meeting."></textarea>
  <div class="line assistant-submit"><small id="aiNotice">Schedule summaries run on this device. AI requests share your prompt, tasks, records and planning feedback with Cloudflare Workers AI.</small><button id="askAI" disabled>Ask Astra</button><button disabled id="makePlan" class="primary">Draft a plan</button></div>
  <p id="assistantMessage" role="status"></p>

@@ -217,8 +217,7 @@ async function handle(req,env,ctx) {
     return json({...value,id:saved.id});
   }
   if(path==='/assistant/status'&&!write){
-    const tables=await query("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('assistant_usage','assistant_feedback')").first();
-    return json({enabled:!!env.AI && tables.n===2,dailyLimit:20});
+    return json({enabled:false,status:'under_construction'});
   }
   if(path==='/assistant/feedback'&&write){
     const choice=data.choice, details=String(data.details||'').trim();
@@ -227,7 +226,7 @@ async function handle(req,env,ctx) {
     return json({saved:true});
   }
   if(path==='/assistant/plan'&&req.method==='POST'){
-    if(!env.AI) fail(503,'The Daymark assistant is not configured yet.');
+    fail(503,'Astra AI is under construction. Quick schedule summaries are available.');
     const prompt=String(data.prompt||'').trim();
     if(!prompt||prompt.length>4000) fail(400,'Describe what you want to plan in 1–4000 characters.');
     const dayKey=new Date(now).toISOString().slice(0,10);

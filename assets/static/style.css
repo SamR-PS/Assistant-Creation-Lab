@@ -203,6 +203,7 @@ textarea{width:100%;resize:vertical;border:1px solid #dbe1eb;border-radius:9px;f
 .assistant-panel textarea{min-height:96px}
 .assistant-state{font-size:11px;color:var(--muted);background:#f2f4f8;border-radius:999px;padding:7px 10px;white-space:nowrap}
 .assistant-state.ready{color:#086d5e;background:#e5f8f2}
+.assistant-state.under-construction{color:#785525;background:#fff2d9;border:1px solid #f1d79e}
 .assistant-submit{gap:14px;margin-top:12px}
 .assistant-submit small{flex:1}
 #assistantMessage{font-size:13px;color:var(--muted)}

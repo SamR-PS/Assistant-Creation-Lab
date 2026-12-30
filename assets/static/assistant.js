@@ -59,16 +59,14 @@
   $('#reviewDay').onclick=()=>summarize('day');
   $('#reviewWeek').onclick=()=>summarize('week');
   $('#reviewDeadlines').onclick=()=>summarize('due');
-  async function check(){
-    let enabled=false;
-    try{
-      const response=await request('/assistant/status');
-      enabled=response.ok&&(await response.json()).enabled;
-    }catch{}
-    state.textContent=enabled?'AI available · 20 requests daily':'Local summaries · AI unavailable';
-    state.classList.toggle('ready',enabled);
-    ask.disabled=make.disabled=!enabled;
-    if(!enabled) $('#aiNotice').textContent='Use the schedule buttons above. Questions and plan drafts require Cloudflare Workers AI and the Daymark database setup.';
+  function check(){
+    state.textContent='Under construction';
+    state.classList.remove('ready');
+    state.classList.add('under-construction');
+    input.disabled=true;
+    input.placeholder='Astra AI is under construction';
+    ask.disabled=make.disabled=true;
+    $('#aiNotice').textContent='Astra chat and plan drafting are under construction. The schedule summary buttons above work now.';
   }
   async function generate(prompt,mode){
     const response=await request('/assistant/plan',{method:'POST',headers:{'Content-Type':'application/json'},
