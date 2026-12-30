@@ -484,6 +484,9 @@ h1 { font-size: clamp(33px, 4vw, 47px); font-weight: 780; letter-spacing: -.045e
 }
 
 .topbar-actions { display: flex; flex: none; align-items: center; gap: 7px; }
+.aster-home-link { flex: 0 0 auto; text-decoration: none; }
+.aster-home-link svg { width: 16px; height: 16px; fill: currentColor; color: var(--purple); }
+.aster-home-link:hover { background: #f1ecff; }
 #open-glossary[aria-current] { color: var(--purple); background: #eeebff; border-color: #dbd4fd; }
 .glossary-shortcut { margin-top: 8px; }
 .glossary-return { margin: 0 0 10px; }
@@ -510,6 +513,9 @@ h1 { font-size: clamp(33px, 4vw, 47px); font-weight: 780; letter-spacing: -.045e
   .breadcrumb strong { overflow: hidden; text-overflow: ellipsis; }
   .topbar-actions { gap: 4px; }
   .topbar-actions .save { padding-inline: 7px; font-size: 11px; }
+  #open-glossary { display: none; }
+  .topbar-actions .aster-home-link { width: 36px; min-width: 36px; padding: 0; }
+  .aster-home-link span { display: none; }
 }
 
 .game-menu { position: relative; }
