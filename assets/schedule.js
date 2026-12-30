@@ -28,6 +28,7 @@ function updateStatus(message,state='loading'){
 function clearStatus(){if(appStatus)appStatus.hidden=true;}
 updateStatus('Loading Daymark…');
 retryApp?.addEventListener('click',event=>{event.preventDefault();location.reload();});
+document.querySelector('#reloadApp')?.addEventListener('click',()=>location.reload());
 function timedFetch(url,options={}){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
   return fetch(url,{...options,signal:options.signal||controller.signal}).finally(()=>clearTimeout(timer));
