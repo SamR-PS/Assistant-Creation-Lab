@@ -6,6 +6,7 @@
   function apply(){
     root.dataset.theme=theme;
     button.setAttribute('aria-label',`Switch to ${theme==='dark'?'light':'dark'} mode`);
+    button.setAttribute('aria-pressed',String(theme==='dark'));
     button.title=`Switch to ${theme==='dark'?'light':'dark'} mode`;
     button.querySelector('span').textContent=theme==='dark'?'☼':'◐';
     localStorage.setItem('daymark-theme',theme);

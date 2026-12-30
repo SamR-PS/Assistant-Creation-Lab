@@ -555,3 +555,23 @@ html[data-theme=dark] .calendar-day.drop-target{background:#2b2144;border-color:
 html[data-theme=dark] .calendar-day.is-today{box-shadow:inset 0 0 0 1.5px #b99bff,0 0 0 2px #b99bff1c}
 html[data-theme=dark] .calendar-views [aria-pressed=true],html[data-theme=dark] #week [aria-pressed=true]{background:linear-gradient(135deg,#7654d7,#5140a6)}
 @media(prefers-reduced-motion:reduce){.primary:hover{transform:none}}
+
+/* Taps should show immediate feedback on touch devices as well as with a mouse. */
+button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:not(:disabled){transition:filter .12s ease,transform .12s ease,background-color .12s ease}
+button:active:not(:disabled),a:active{filter:brightness(.82);transform:scale(.98)}
+#scheduleTab[aria-pressed=true],#priorityTab[aria-pressed=true]{background:#eee9ff;color:#5635c4;border-radius:9px 9px 0 0;padding-left:9px;padding-right:9px}
+#themeToggle[aria-pressed=true]{background:#5233b4;color:white}
+#assistantLauncher[aria-expanded=true]{filter:saturate(1.18) brightness(.88);box-shadow:0 0 0 4px #8056ed30,0 12px 34px #1d3d7350}
+
+.app-status{position:fixed;z-index:80;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(520px,calc(100vw - 24px));display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 13px;border:1px solid #ffffff35;border-radius:14px;background:#292044;color:#fff;box-shadow:0 12px 36px #10182755;font-size:13px;line-height:1.4}
+.app-status[data-state=error]{background:#7e2b3c;border-color:#ffffff45}
+.app-status>span{min-width:0;overflow-wrap:anywhere}
+.app-status>a{height:auto;flex:0 0 auto;justify-content:center;border:0;border-radius:9px;padding:8px 12px;background:#ffffff20;color:white;font-weight:700}
+.app-status>a:hover{background:#ffffff35;color:white}
+#appStatus[hidden]{display:none}
+@media(max-width:650px){
+  .app-status{width:calc(100vw - 20px);bottom:max(10px,env(safe-area-inset-bottom));gap:10px;padding:10px 12px;font-size:12px}
+  .app-status>a{min-height:42px;padding:9px 12px}
+  #scheduleTab[aria-pressed=true],#priorityTab[aria-pressed=true]{padding-left:8px;padding-right:8px}
+}
