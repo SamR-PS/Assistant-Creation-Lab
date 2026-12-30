@@ -4,7 +4,7 @@ A local desktop organizer for Windows and macOS. Start with a folder of copies.
 
 ## Open from Aster
 
-The Aster project card opens the browser version at `/strata`. It uses the browser's local folder picker and works in Chrome or Edge on desktop. It reads and moves files only within the folder you choose. The browser version does not upload file contents. Its Undo button is available for the latest batch while the page stays open. Mobile Safari and browsers without the File System Access API cannot move local folders from a webpage; use a desktop build there instead.
+The Aster project card opens the browser version at `/strata`. It uses the browser's local folder picker and works in Chrome or Edge on desktop. Choose a source folder, then sort loose files into category folders there or choose/create an output folder inside it. The browser version does not upload file contents. Its Undo button is available for the latest batch while the page stays open. Mobile Safari and browsers without the File System Access API cannot move local folders from a webpage; use a desktop build there instead.
 
 ## Download a build
 

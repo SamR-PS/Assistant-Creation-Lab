@@ -18,9 +18,9 @@
     <section class="intro">
       <p class="eyebrow">LOCAL FILE ORGANIZER</p>
       <h1>A little more order.<br><em>On your computer.</em></h1>
-      <p class="lead">Choose one folder, review where each file would go, and move only the files you select. Your files stay in the folder you choose and are never uploaded to Aster.</p>
+      <p class="lead">Choose a source folder, pick or make an output folder inside it, review where each file would go, and move only the files you select. Your files are never uploaded to Aster.</p>
       <div class="actions">
-        <button class="primary" id="chooseFolder" type="button">Choose a folder</button>
+        <button class="primary" id="chooseFolder" type="button">Choose source folder</button>
         <span id="support" class="support"></span>
       </div>
     </section>
@@ -35,6 +35,14 @@
         </div>
       </div>
       <p id="folderLabel" class="folder-label">No folder selected yet. Strata can sort a folder you choose, such as Downloads or Desktop.</p>
+      <div class="target-picker">
+        <label for="targetFolder">Put organized files inside</label>
+        <select id="targetFolder" disabled><option value="">Category folders in the selected folder</option></select>
+        <span class="or">or make a folder</span>
+        <input id="newFolderName" type="text" maxlength="80" placeholder="Folder name, e.g. Organized files" disabled>
+        <button id="createFolder" type="button" disabled>Use or create folder</button>
+        <p>Choose an existing folder inside the selected source folder, or create one there. Strata will put its category folders inside it.</p>
+      </div>
       <div class="options">
         <label class="toggle"><input id="dates" type="checkbox"><span>Put photos and videos in month folders</span></label>
         <label class="toggle"><input id="rename" type="checkbox"><span>Add the modified date to filenames</span></label>
@@ -51,8 +59,8 @@
     </section>
 
     <section class="how">
-      <article><span>01</span><h3>Pick one folder</h3><p>Your browser asks you to choose it and grant access. Strata only reads files directly inside that folder.</p></article>
-      <article><span>02</span><h3>Review the plan</h3><p>Change any destination from its menu, uncheck files to leave them alone, and scan again after changing the rules.</p></article>
+      <article><span>01</span><h3>Pick a source folder</h3><p>Your browser asks you to choose it and grant access. Strata lists loose files directly inside it.</p></article>
+      <article><span>02</span><h3>Choose or make a folder</h3><p>Use a folder already inside the source, or enter a name to create one. Then review destinations and uncheck files to leave them alone.</p></article>
       <article><span>03</span><h3>Confirm the move</h3><p>Strata creates category folders inside your chosen folder. Undo works for the most recent batch while this page stays open.</p></article>
     </section>
     <footer><span>Strata by Aster</span><a href="/">Aster home</a></footer>

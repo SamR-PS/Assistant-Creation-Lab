@@ -13,8 +13,9 @@
   const extras=['School','Work','Personal'];
   const $=id=>document.getElementById(id);
   const choose=$('chooseFolder'),scanButton=$('scanAgain'),organize=$('organize'),undoButton=$('undo');
+  const targetSelect=$('targetFolder'),newFolderName=$('newFolderName'),createFolderButton=$('createFolder');
   const rowsEl=$('rows'),status=$('summary'),folderLabel=$('folderLabel'),all=$('selectAll');
-  let root=null,items=[],undoBatch=[];
+  let root=null,targetRoot='',items=[],undoBatch=[];
   const supported=typeof window.showDirectoryPicker==='function';
 
   if(!supported){
@@ -29,11 +30,12 @@
     const key=$('keyword').value.trim().toLocaleLowerCase();
     let group=key&&item.name.toLocaleLowerCase().includes(key)?$('keywordGroup').value:item.group;
     if($('dates').checked&&['Pictures','Videos'].includes(group))group+=`/${datePrefix(item.modified)}`;
-    return {folder:group,name:$('rename').checked?dateName(item.modified,item.name):item.name};
+    return {folder:targetRoot?`${targetRoot}/${group}`:group,name:$('rename').checked?dateName(item.modified,item.name):item.name};
   }
   function destinationOptions(item){
     const prefix=$('dates').checked&&['Pictures','Videos'].includes(item.group)?`/${datePrefix(item.modified)}`:'';
-    return [...Object.keys(groups).map(name=>name+prefix),...extras];
+    const parent=targetRoot?`${targetRoot}/`:'';
+    return [...Object.keys(groups).map(name=>parent+name+prefix),...extras.map(name=>parent+name)];
   }
   function escaped(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
   function totals(){
@@ -89,8 +91,26 @@
     render();scanButton.disabled=false;
   }
   async function pick(){
-    try{root=await window.showDirectoryPicker({mode:'readwrite'});folderLabel.textContent=`Selected folder: ${root.name}. Only files directly inside this folder are listed.`;undoBatch=[];undoButton.disabled=true;await scan();}
+    try{root=await window.showDirectoryPicker({mode:'readwrite'});targetRoot='';folderLabel.textContent=`Source folder: ${root.name}. Strata lists loose files in this folder.`;undoBatch=[];undoButton.disabled=true;await loadTargets();await scan();}
     catch(error){if(error.name!=='AbortError')status.textContent=`Folder access failed: ${error.message||'permission was not granted'}`;}
+  }
+  async function loadTargets(){
+    targetSelect.replaceChildren(new Option('Category folders in the selected folder',''));
+    try{for await(const [name,handle] of root.entries())if(handle.kind==='directory')targetSelect.add(new Option(name,name));}
+    catch{status.textContent='Could not list folders inside the selected source folder.';}
+    targetSelect.disabled=false;newFolderName.disabled=false;createFolderButton.disabled=false;targetSelect.value=targetRoot;
+  }
+  async function useOrCreateFolder(){
+    const name=newFolderName.value.trim();
+    if(!name||name.startsWith('.')||name==='.'||name==='..'||/[\\/\u0000-\u001f]/.test(name)){
+      status.textContent='Enter a folder name without slashes or hidden-folder prefixes.';newFolderName.focus();return;
+    }
+    try{
+      try{await root.getDirectoryHandle(name);}
+      catch(error){if(error.name!=='NotFoundError')throw error;await root.getDirectoryHandle(name,{create:true});}
+      targetRoot=name;await loadTargets();targetSelect.value=name;newFolderName.value='';await scan();
+      status.textContent=`Files will be sorted inside ${root.name}/${name}.`;
+    }catch(error){status.textContent=`Could not use that folder: ${error.message||'check the name and try again'}`;}
   }
   async function folderHandle(path,create){
     let dir=root;for(const part of path.split('/').filter(Boolean))dir=await dir.getDirectoryHandle(part,{create});return dir;
@@ -134,6 +154,8 @@
     undoBatch=[];undoButton.disabled=true;status.textContent=`Restored ${restored} file${restored===1?'':'s'} · skipped ${skipped}.`;await scan();
   }
   choose.addEventListener('click',pick);scanButton.addEventListener('click',scan);organize.addEventListener('click',moveSelected);undoButton.addEventListener('click',undo);
+  targetSelect.addEventListener('change',()=>{targetRoot=targetSelect.value;if(root)scan();});
+  createFolderButton.addEventListener('click',useOrCreateFolder);
   all.addEventListener('change',()=>{items.forEach(item=>{item.selected=all.checked&&!item.error;});render();});
   for(const id of ['dates','rename','keyword','keywordGroup'])$(id).addEventListener(id==='keyword'?'input':'change',()=>{if(root)scan();});
 })();
