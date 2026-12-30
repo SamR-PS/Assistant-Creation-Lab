@@ -453,3 +453,8 @@ html[data-theme=dark] .field-help{background:#193444;color:#d8e5f0}
 html[data-theme=dark] .timeline-hour{border-color:#ffffff20}
 html[data-theme=dark] #timelineTrack{background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--hour-px) - 1px),#ffffff20 calc(var(--hour-px) - 1px),#ffffff20 var(--hour-px))}
 html[data-theme=dark] .timeline-untimed{background:#193444;color:#e8f1f3}
+
+#deleteRecord{padding:8px 12px;border-radius:9px;color:#a13b3b;background:#fff0ef}
+#deleteRecord:hover{background:#fbe0de;color:#842e2e}
+#deleteRecord:disabled{opacity:.5;cursor:progress}
+html[data-theme=dark] #deleteRecord{background:#492927;color:#ffc4bd}

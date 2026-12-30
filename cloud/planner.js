@@ -31,6 +31,12 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
       for(const statement of updates)await statement.run();
       return json({deleted:true});
     }
+    if(!task && method==='DELETE' && key){
+      const record=await query('SELECT r.id FROM records r LEFT JOIN tasks t ON t.id=r.task_id WHERE r.id=? AND (t.owner=? OR json_extract(r.body,"$.owner")=?)',key,owner,owner).first();
+      if(!record)fail(404,'Unknown record.');
+      await query('DELETE FROM records WHERE id=?',key).run();
+      return json({deleted:true});
+    }
     if (method==='GET' && !key) {
       const sql = task ? 'SELECT id,body FROM tasks WHERE owner=? ORDER BY json_extract(body,"$.due"),id'
         : 'SELECT r.id,r.body FROM records r LEFT JOIN tasks t ON t.id=r.task_id WHERE t.owner=? OR json_extract(r.body,"$.owner")=? ORDER BY json_extract(r.body,"$.day") DESC,r.id DESC';

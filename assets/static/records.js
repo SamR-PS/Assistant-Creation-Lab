@@ -44,6 +44,7 @@
     form.reset();
     options(fields.task_id,false);
     $('#entryTitle').textContent = record ? 'Edit record' : 'Add record';
+    $('#deleteRecord').hidden = !record;
     fields.kind.disabled = !!record;
     fields.day.value = selected;
     if (kindFilter.value) fields.kind.value = kindFilter.value;
@@ -72,6 +73,18 @@
   fields.kind.onchange = showFields;
   $('#dismiss').onclick = $('#cancelEntry').onclick = ()=>editor.close();
   $('#newRecord').onclick = ()=>edit();
+  $('#deleteRecord').onclick = async ()=>{
+    if(!active)return;
+    if(!confirm(`Delete “${active.title}”? This cannot be undone.`))return;
+    const button=$('#deleteRecord');button.disabled=true;
+    try{
+      await request('/records/'+active.id,'DELETE',{});
+      records=records.filter(record=>record.id!==active.id);window.daymarkRecords=records;
+      editor.close();active=undefined;draw();window.dispatchEvent(new Event('recordsChanged'));
+      notice.textContent='Record deleted.';
+    }catch(error){form.querySelector('[role=alert]').textContent=error.message;}
+    finally{button.disabled=false;}
+  };
   $('#linked').onclick = ()=>{
     dialog.close();
     taskFilter.value = editing;

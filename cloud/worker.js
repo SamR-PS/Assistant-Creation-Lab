@@ -17,7 +17,7 @@ async function handle(req,env,ctx) {
   const url = new URL(req.url), path = url.pathname;
   const query = (sql,...args) => env.DB.prepare(sql).bind(...args);
   const now = Date.now();
-  const write = (['PUT','POST'].includes(req.method) || (req.method==='DELETE' && (/^\/content\/\d+$/.test(path) || /^\/tasks\/\d+$/.test(path))));
+  const write = (['PUT','POST'].includes(req.method) || (req.method==='DELETE' && (/^\/content\/\d+$/.test(path) || /^\/tasks\/\d+$/.test(path) || /^\/records\/\d+$/.test(path))));
   if (!write && req.method!=='GET') fail(405,'Unsupported method');
   if (write && (req.headers.get('Origin')!==url.origin ||
       req.headers.get('Content-Type')?.split(';')[0]!=='application/json')) fail(403,'Invalid origin');

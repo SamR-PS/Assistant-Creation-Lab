@@ -24,7 +24,7 @@ const sectionDescriptions={
   records:['Records','Store meetings, events, milestones, action items, submissions, reviews, and follow-up dates. Events can be standalone or linked to tasks.'],
   worklog:['Work log','A dated update about work completed, decisions, results, progress, blockers, and next steps. Confirm an update to include it in the weekly briefing.'],
   briefing:['Weekly supervisor briefing','Builds an editable weekly summary from confirmed work logs. Save it for later; it does not send anything.'],
-  assistant:['Astra Beta','Describe a task or event in plain language. Review and edit the draft, then add it. Beta can also delete a task after confirmation. AI mode is still under construction.'],
+  assistant:['Astra Beta','Describe a task, record, or event in plain language. Switch the draft between a task and a record, review the fields, then add it. You can delete tasks or records after confirmation. AI mode is still under construction.'],
   content:['Content calendar','Create and review private post drafts and previews. Daymark does not publish them.'],
   timeline:['Time chart','Shows the selected day as hourly rows. Timed tasks and meetings appear as blocks; untimed items are listed below. Expand the chart to see the full 24 hours.']
 };
