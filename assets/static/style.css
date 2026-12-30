@@ -5,6 +5,7 @@ nav,main{width:min(1150px,92%);margin:auto}
 header,.work{background:#14233ce8;color:white;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
 nav,strong,a,.line,.controls,button,h2,.time,#daily>div,.avatar,i{display:flex;align-items:center;gap:9px}
 nav{height:74px;gap:32px}
+.nav-links{display:contents}
 strong{font-size:20px;letter-spacing:-.5px;gap:5px;margin-right:34px}
 strong span{font-weight:400}
 strong svg{width:33px;height:33px;color:var(--mint);margin-right:6px}
@@ -285,21 +286,34 @@ nav a.brand{display:flex;border:0;padding:0;color:white}nav .brand strong{margin
 @media (min-width:651px) and (max-width:1100px){
   header nav{width:100%;height:66px;gap:14px;overflow-x:auto;overflow-y:hidden;padding:0 18px;scrollbar-width:none;white-space:nowrap;-webkit-overflow-scrolling:touch}
   header nav::-webkit-scrollbar{display:none}
-  header nav>a:not(.brand){display:flex;flex:0 0 auto;font-size:13px}
+  header nav>a:not(.brand),header nav .nav-links>a,header nav .nav-links>button{display:flex;flex:0 0 auto;font-size:13px}
   header nav>a.brand{position:sticky;left:0;z-index:2;background:#14233c;padding-right:5px}
   header nav .brand .brand-name{display:inline}
 }
 @media(max-width:1090px){nav .brand span{display:none}}
 @media(max-width:1090px){nav .brand .brand-name{display:inline}}
-/* Phone layout: keep section links reachable in a compact scrollable header. */
+/* Phone layout: keep a compact header and place section links in a touch menu. */
 @media(max-width:650px){
   body{overflow-x:hidden}
-  nav{width:100%;height:60px;gap:15px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap;padding:0 4%;}
-  nav::-webkit-scrollbar{display:none}
+  header{position:relative;z-index:40}
+  nav{position:relative;width:100%;height:60px;gap:10px;overflow:visible;white-space:normal;padding:0 4%;justify-content:space-between}
   nav a{display:flex;flex:0 0 auto;font-size:13px;padding:3px 2px 0}
-  nav a.brand{position:sticky;left:0;z-index:1;background:#14233c;padding-right:4px}
-  .avatar{flex:0 0 36px;margin-left:2px}
-  main{width:92%}
+  nav a.brand{position:static;z-index:auto;background:transparent;padding-right:0}
+  nav .brand-lockup{gap:5px}
+  nav .brand-lockup svg{width:27px;height:27px;margin-right:2px}
+  nav .brand-lockup .brand-name{font-size:16px}
+  nav .brand-lockup small{font-size:9px;margin-left:-4px}
+  .nav-links{display:none;position:absolute;top:calc(100% - 1px);left:4%;right:4%;z-index:45;padding:8px;border:1px solid #ffffff2c;border-radius:15px;background:#14233cf5;box-shadow:0 14px 32px #07152555;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  .nav-links.is-open{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+  .nav-links a,.nav-links button{display:flex;width:100%;height:auto;min-height:44px;flex:0 0 auto;align-items:center;padding:10px 12px;border:0;border-radius:9px;color:#e5edf7;font-size:14px;text-align:left}
+  .nav-links a:hover,.nav-links button:hover{background:#ffffff16;color:#fff}
+  .nav-links a svg{display:block}
+  .mobile-nav-toggle{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border:1px solid #ffffff35;border-radius:11px;color:#fff}
+  .mobile-nav-toggle svg{width:20px;height:20px}
+  .mobile-nav-toggle[aria-expanded=true]{background:#ffffff20}
+  .theme-toggle{min-width:34px;width:34px;height:34px;flex:0 0 34px;padding:0;justify-content:center}
+  .avatar{flex:0 0 36px;margin-left:0}
+  main{width:92%;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
   .intro{gap:12px;align-items:flex-start;flex-wrap:wrap}
   .intro h1{font-size:28px}
   .intro>.primary{flex:0 0 auto;padding:11px 13px}
@@ -332,6 +346,7 @@ nav a.brand{display:flex;border:0;padding:0;color:white}nav .brand strong{margin
   .assistant-submit{align-items:flex-start;flex-direction:column}
   .post-actions{justify-content:flex-start}
 }
+.mobile-nav-toggle{display:none}
 
 #calendar>.line,.calendar-views{flex-wrap:wrap}
 .calendar-grid:is([data-view=quarter],[data-view=year]){
@@ -379,7 +394,7 @@ nav a.brand{display:flex;border:0;padding:0;color:white}nav .brand strong{margin
 .tour-symbol{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#e6f0ff,#a9c7fa);color:white;font-size:27px;box-shadow:0 5px 18px #426db53d}
 .tour-dots{display:flex;justify-content:center;gap:7px;padding:8px}.tour-dots span{width:7px;height:7px;border-radius:50%;background:#ced8e8}.tour-dots .current{width:20px;border-radius:8px;background:#4e7fc3}
 .tour-dialog .controls{justify-content:space-between;margin-top:14px}.tour-dialog button:disabled{opacity:.4}
-@media(max-width:650px){#assistantLauncher{width:60px;height:60px;right:max(15px,env(safe-area-inset-right));bottom:max(15px,env(safe-area-inset-bottom))}#assistant.assistant-panel{right:max(12px,env(safe-area-inset-right));bottom:max(86px,calc(env(safe-area-inset-bottom) + 86px));width:calc(100vw - 24px);max-height:75svh;padding:16px;border-radius:19px}.tour-dialog{padding:18px}}
+@media(max-width:650px){#assistantLauncher{display:none}#assistant.assistant-panel{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:calc(100vw - 24px);max-height:82svh;padding:16px;border-radius:19px}.tour-dialog{padding:18px}}
 @media(prefers-reduced-motion:reduce){#assistantLauncher{transition:none}}
 
 #daymarkBackdrop{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.93}

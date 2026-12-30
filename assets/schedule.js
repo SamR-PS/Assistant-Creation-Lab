@@ -5,6 +5,18 @@ const appStatus=document.querySelector('#appStatus');
 const appStatusMessage=document.querySelector('#appStatusMessage');
 const retryApp=document.querySelector('#retryApp');
 let identity;
+const mobileNavToggle=document.querySelector('#mobileNavToggle');
+const mobileNavLinks=document.querySelector('#daymarkNavLinks');
+function setMobileMenu(open){
+  if(!mobileNavToggle||!mobileNavLinks)return;
+  mobileNavToggle.setAttribute('aria-expanded',String(open));
+  mobileNavToggle.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');
+  mobileNavLinks.classList.toggle('is-open',open);
+}
+mobileNavToggle?.addEventListener('click',()=>setMobileMenu(mobileNavToggle.getAttribute('aria-expanded')!=='true'));
+mobileNavLinks?.querySelectorAll('a,button').forEach(link=>link.addEventListener('click',()=>setMobileMenu(false)));
+document.addEventListener('click',event=>{if(!event.target.closest('nav'))setMobileMenu(false);});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')setMobileMenu(false);});
 function updateStatus(message,state='loading'){
   if(!appStatus)return;
   appStatus.dataset.state=state;
