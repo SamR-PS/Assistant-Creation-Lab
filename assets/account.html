@@ -7,7 +7,15 @@
 <p id="message"></p><div id="links" hidden><a href="/">Aster</a> · <a href="/dashboard">My Daymark schedule ↗</a></div>
 <p role="alert"></p></div>
 <section class="panel" id="aegis" hidden aria-labelledby="securityTitle">
-<div class="row"><h3 id="securityTitle">Aegis · Security center</h3><button type="button" id="refreshSecurity" class="button">Refresh</button></div>
+<div class="row"><h3 id="securityTitle">
+<svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+ <defs><linearGradient id="aegisBlue" x1="0" y1="0" x2=".8" y2="1">
+ <stop stop-color="#28cce7"/><stop offset=".52" stop-color="#366af3"/><stop offset="1" stop-color="#5533c5"/>
+ </linearGradient></defs>
+ <path fill="url(#aegisBlue)" d="M20 1 36 7v10q0 14-16 22Q4 31 4 17V7Z"/>
+ <path fill="#14206b" opacity=".32" d="M20 5 32 9.5V17Q32 28 20 34.5Z"/>
+ <path fill="white" d="M20 7 22.4 15.6 31 18 22.4 20.4 20 29 17.6 20.4 9 18 17.6 15.6Z"/>
+</svg><span>Aegis · Security center</span></h3><button type="button" id="refreshSecurity" class="button">Refresh</button></div>
 <p id="securityStatus" role="status"></p>
 <div id="securityReport" hidden>
 <ul id="securityAlerts"></ul>

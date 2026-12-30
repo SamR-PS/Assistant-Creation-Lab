@@ -46,3 +46,5 @@ label:has(+.password-field){margin-bottom:6px}
 #aegis summary{cursor:pointer;font-weight:600}
 #aegis pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
 #aegis details,#securityServices{margin-top:16px}
+#securityTitle{display:flex;align-items:center;gap:10px;line-height:1.15}
+#securityTitle svg{flex:none;width:36px;height:36px}
