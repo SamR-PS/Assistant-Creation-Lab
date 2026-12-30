@@ -1,9 +1,12 @@
 (() => {
+  const root=document.documentElement;
   const layer = document.querySelector('#asterIntro');
-  if (!layer) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return layer.remove();
+  const revealSite=()=>{root.classList.add('aster-site-revealed');root.classList.remove('aster-intro-pending');};
+  if (!layer) { revealSite(); return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { layer.remove(); revealSite(); return; }
   const canvas = layer.querySelector('.intro-canvas');
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas?.getContext('2d');
+  if(!ctx){layer.remove();revealSite();return;}
   const dpr = Math.min(devicePixelRatio || 1,1.5);
   const dark = document.documentElement.classList.contains('dark');
   const headerMark = document.querySelector('header .logo svg');
@@ -46,7 +49,7 @@
   function draw(now) {
     const t=(now-began)/1000;
     if(t>=3.05&&!layer.classList.contains('departing')) layer.classList.add('departing');
-    if(t>=4.26&&!layer.classList.contains('revealing')) layer.classList.add('revealing');
+    if(t>=4.26&&!layer.classList.contains('revealing')){layer.classList.add('revealing');revealSite();}
     const w=innerWidth,h=innerHeight;
     pointer.x+=(target.x-pointer.x)*.08;
     pointer.y+=(target.y-pointer.y)*.08;
@@ -54,7 +57,7 @@
     ctx.clearRect(0,0,w,h);
     const centerX=w*(.5+(pointer.x-.5)*.025);
     const centerY=h*(.565+(pointer.y-.5)*.018);
-    const scene=smooth((t-.08)/.6)*(1-smooth((t-3.04)/1.24));
+    const scene=smooth((t-.08)/.6)*(1-smooth((t-4.12)/.88));
 
     // Fine stars keep the reveal connected to the live Aster background.
     ctx.save();
@@ -166,8 +169,8 @@
       ctx.restore();
     }
 
-    if(t<4.68) requestAnimationFrame(draw);
-    else layer.remove();
+    if(t<5.22) requestAnimationFrame(draw);
+    else {layer.remove();revealSite();}
   }
   requestAnimationFrame(draw);
 })();
