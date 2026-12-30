@@ -27,6 +27,7 @@
     const log = fields.kind.value === 'Work log';
     const meeting = ['Meeting','Event'].includes(fields.kind.value);
     $('#logFields').hidden = !log;
+    $('#logHelp').hidden = !log;
     $('#doneLabel').hidden = log;
     $('#meetingFields').hidden = !meeting;
     const submission=fields.kind.value==='Submission', review=fields.kind.value==='Outcome review';
@@ -212,7 +213,7 @@
   load();
   draw();
   function reloadRecords(){
-    request('/records').then(data=>{records=data;window.daymarkRecords=records;draw();})
+    request('/records').then(data=>{records=data;window.daymarkRecords=records;draw();window.dispatchEvent(new Event('timelineRecordsLoaded'));})
       .catch(error=>{$('#entries').textContent=error.message;});
   }
   window.addEventListener('recordsChanged',reloadRecords);

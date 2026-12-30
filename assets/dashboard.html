@@ -38,7 +38,7 @@
  <p id="assistantMessage" role="status" aria-live="polite"></p>
 </section>
 <section id="calendar">
-  <div class="line"><h2 data-icon="calendar">Calendar</h2><div class="calendar-controls">
+  <div class="line"><div class="heading-label"><h2 data-icon="calendar">Calendar</h2><button class="help-trigger" type="button" data-help-key="calendar" aria-label="What is Calendar for?">?</button></div><div class="calendar-controls">
     <div class="tabs calendar-views"><button data-calendar-view="day">Day</button><button data-calendar-view="week" aria-pressed="true">Week</button><button data-calendar-view="month">Month</button><button data-calendar-view="quarter">Quarter</button><button data-calendar-view="year">Year</button></div>
     <div class="controls"><button id="calendarPrev" aria-label="Previous period">‹</button><button id="calendarToday">Today</button><button id="calendarNext" aria-label="Next period">›</button></div>
   </div></div>
@@ -53,24 +53,25 @@
 </section>
 <div class="layout">
 <section class="schedule">
-<div class="line"><h2 data-icon="calendar">Daily schedule</h2>
+<div class="line"><div class="heading-label"><h2 data-icon="calendar">Daily schedule</h2><button class="help-trigger" type="button" data-help-key="daily" aria-label="What is Daily schedule for?">?</button></div>
 <div class="controls"><button id="prev" aria-label="Previous week">‹</button><button id="reset">Today</button><button id="next" aria-label="Next week">›</button></div></div>
 <div id="week"></div><div class="tabs"><button id="scheduleTab" aria-pressed="true">Schedule</button><button id="priorityTab" aria-pressed="false">Daily priorities</button></div><div id="daily"></div><div id="priorities" hidden></div>
 </section>
 <aside>
-<section class="work"><h2 data-icon="clock">Daily workload</h2>
+<section class="work"><div class="heading-label"><h2 data-icon="clock">Daily workload</h2><button class="help-trigger" type="button" data-help-key="workload" aria-label="What is Daily workload?">?</button></div>
 <div class="line"><strong id="hours"></strong><span id="count"></span></div>
 <div class="bar"><div id="progress"></div></div>
 <div class="line"><span id="done"></span><span id="left"></span></div>
 </section>
-<section><h2 data-icon="flag">Upcoming deadlines</h2><div id="deadlines"></div></section>
+<section id="timelineCard" class="timeline-card"><div class="line"><div class="heading-label"><h2 data-icon="clock">Time chart</h2><button class="help-trigger" type="button" data-help-key="timeline" aria-label="What is Time chart for?">?</button></div><button id="timelineExpand" type="button" aria-expanded="false">Expand</button></div><p id="timelineDate" class="subtle"></p><div id="timelinePlot"><div id="timelineAxis" aria-hidden="true"></div><div id="timelineTrack" aria-label="Scheduled time blocks"></div></div><div id="timelineUnscheduled"></div></section>
+<section><div class="heading-label"><h2 data-icon="flag">Upcoming deadlines</h2><button class="help-trigger" type="button" data-help-key="deadlines" aria-label="What are Upcoming deadlines?">?</button></div><div id="deadlines"></div></section>
 </aside></div>
-<section id="tracker"><div class="line"><h2 data-icon="list">Task tracker</h2>
+<section id="tracker"><div class="line"><div class="heading-label"><h2 data-icon="list">Task tracker</h2><button class="help-trigger" type="button" data-help-key="tracker" aria-label="What is Task tracker for?">?</button></div>
 <select id="filter" aria-label="Filter by status"><option value="">All statuses</option><option>Not started</option><option>In progress</option><option>Completed</option></select></div>
 <div class="scroll"><table><thead><tr><th>Task name</th><th>Class / project</th><th>Assigned</th><th>Duration</th><th>Work day</th><th>Target</th><th>Due date</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div></section>
 <section id="records">
   <div class="line">
-    <h2 data-icon="book">Records & work log</h2>
+    <div class="heading-label"><h2 data-icon="book">Records & work log</h2><button class="help-trigger" type="button" data-help-key="records" aria-label="What are Records and work log for?">?</button></div>
     <button class="primary" id="newRecord" data-icon="plus">Add record</button>
   </div>
   
@@ -85,7 +86,7 @@
 </section>
 <section id="briefing">
   <div class="line">
-    <h2 data-icon="paper">Weekly supervisor briefing</h2>
+    <div class="heading-label"><h2 data-icon="paper">Weekly supervisor briefing</h2><button class="help-trigger" type="button" data-help-key="briefing" aria-label="What is the Weekly briefing for?">?</button></div>
     <input id="weekDate" type="date" aria-label="Choose a date in the briefing week" required>
   </div>
   <p id="source"></p>
@@ -97,7 +98,7 @@
   <p id="notice" role="status"></p>
 </section>
 <section id="content-calendar">
-  <div class="line"><div><h2 data-icon="paper">Content calendar</h2><p class="subtle">Draft and review private Instagram and LinkedIn previews. Daymark never publishes posts.</p></div>
+  <div class="line"><div><div class="heading-label"><h2 data-icon="paper">Content calendar</h2><button class="help-trigger" type="button" data-help-key="content" aria-label="What is Content calendar for?">?</button></div><p class="subtle">Draft and review private Instagram and LinkedIn previews. Daymark never publishes posts.</p></div>
     <button class="primary" id="newPost" data-icon="plus">New draft</button></div>
   <div class="content-layout">
     <div id="contentPosts" class="content-posts"></div>
@@ -133,6 +134,7 @@
  </form>
 </dialog>
 </main>
+<aside id="sectionHelp" class="section-help" role="status" aria-live="polite" hidden><div><strong id="sectionHelpTitle"></strong><p id="sectionHelpText"></p></div><button id="closeSectionHelp" type="button" aria-label="Dismiss section help">×</button></aside>
 <dialog aria-labelledby="title"><form>
 <div class="line"><h2 id="title"></h2><button type="button" aria-label="Close" id="close">×</button></div>
 <label>Task name<input name="name" required maxlength="120"></label>
@@ -181,7 +183,7 @@
   </select></label>
   <label>Title<input name="title" required maxlength="160"></label>
   <div id="meetingFields" class="fields" hidden>
-    <label>Start time<input name="time" type="time"></label><label>Remind me (blank uses Reminder settings)<select name="reminder_minutes"><option value="">Use default</option><option value="0">At event time</option><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="120">2 hours before</option><option value="1440">1 day before</option></select></label><label>Remind me (blank uses Reminder settings)<select name="reminder_minutes"><option value="">Use default</option><option value="0">At event time</option><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="120">2 hours before</option><option value="1440">1 day before</option></select></label>
+    <label>Start time<input name="time" type="time"></label><label>Remind me (blank uses Reminder settings)<select name="reminder_minutes"><option value="">Use default</option><option value="0">At event time</option><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="120">2 hours before</option><option value="1440">1 day before</option></select></label>
   </div>
   <div class="fields">
     <label>Record date<input name="day" type="date" required></label>
@@ -194,7 +196,7 @@
     <label><span id="feedbackLabel">Feedback</span><textarea name="feedback" rows="3" maxlength="3000"></textarea></label>
   </div>
   <label id="doneLabel"><input name="done" type="checkbox"> Completed</label>
-  <div id="logFields">
+  <div id="logFields"><p id="logHelp" class="field-help" hidden>A Work log is a dated progress note. Add completed work, decisions, results, blockers, and next steps. Confirm it when it is ready to include in the weekly briefing.</p>
     
       <label>Work completed<textarea name="completed" rows="2" maxlength="3000"></textarea></label>
     

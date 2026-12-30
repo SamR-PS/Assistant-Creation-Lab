@@ -14,6 +14,29 @@ const paths = {
 };
 const icon = key => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`;
 document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
+
+const sectionDescriptions={
+  calendar:['Calendar','Switch between day, week, month, quarter, and year views. Tasks, events, and deadlines share the same dates.'],
+  daily:['Daily schedule','Choose a day to see its planned tasks. Check the box to complete a task; use the time chart beside it to see timed work and events.'],
+  workload:['Daily workload','Shows the estimated minutes planned for the selected day and how much is complete.'],
+  deadlines:['Upcoming deadlines','Lists the next open target dates and official due dates.'],
+  tracker:['Task tracker','Add, edit, complete, filter, and delete tasks. Each task can include a project, estimated time, work day, target date, official due date, and dependencies.'],
+  records:['Records','Store meetings, events, milestones, action items, submissions, reviews, and follow-up dates. Events can be standalone or linked to tasks.'],
+  worklog:['Work log','A dated update about work completed, decisions, results, progress, blockers, and next steps. Confirm an update to include it in the weekly briefing.'],
+  briefing:['Weekly supervisor briefing','Builds an editable weekly summary from confirmed work logs. Save it for later; it does not send anything.'],
+  assistant:['Astra Beta','Describe a task or event in plain language. Review and edit the draft, then add it. Beta can also delete a task after confirmation. AI mode is still under construction.'],
+  content:['Content calendar','Create and review private post drafts and previews. Daymark does not publish them.'],
+  timeline:['Time chart','Shows the selected day as hourly rows. Timed tasks and meetings appear as blocks; untimed items are listed below. Expand the chart to see the full 24 hours.']
+};
+const helpBox=$('#sectionHelp');
+function showSectionHelp(key){const item=sectionDescriptions[key];if(!item||!helpBox)return;
+  $('#sectionHelpTitle').textContent=item[0];$('#sectionHelpText').textContent=item[1];helpBox.hidden=false;}
+document.querySelectorAll('nav a[href^="#"]').forEach(link=>{
+  const key={'#tracker':'tracker','#records':'records','#briefing':'briefing','#assistant':'assistant','#content-calendar':'content','#':'daily'}[link.getAttribute('href')];
+  if(key)link.addEventListener('click',()=>showSectionHelp(key));
+});
+document.querySelectorAll('[data-help-key]').forEach(button=>button.addEventListener('click',()=>showSectionHelp(button.dataset.helpKey)));
+$('#closeSectionHelp')?.addEventListener('click',()=>{helpBox.hidden=true;});
 const iso = d => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const date = key => new Date(key+'T12:00:00');
 const shift = (key,n) => {
@@ -110,6 +133,65 @@ function row(parent,tag,markup,t) {
   $(parent).append(el);
   return el;
 }
+function clockLabel(minutes){
+  const hour=Math.floor(minutes/60),minute=minutes%60,ampm=hour>=12?'PM':'AM',display=hour%12||12;
+  return display+(minute?':'+String(minute).padStart(2,'0'):'')+' '+ampm;
+}
+function renderTimeline(){
+  const card=$('#timelineCard');if(!card)return;
+  const expanded=card.classList.contains('timeline-expanded'),start=expanded?0:6,end=expanded?24:22,hourPx=expanded?48:30;
+  const axis=$('#timelineAxis'),track=$('#timelineTrack'),untimed=$('#timelineUnscheduled');
+  $('#timelineDate').textContent=format(selected,{weekday:'long',month:'long',day:'numeric'});
+  axis.replaceChildren();track.replaceChildren();untimed.replaceChildren();
+  for(let hour=start;hour<end;hour++){
+    const tick=document.createElement('div');tick.className='timeline-hour';tick.style.height=hourPx+'px';tick.textContent=clockLabel(hour*60);axis.append(tick);
+  }
+  track.style.height=(end-start)*hourPx+'px';track.style.setProperty('--hour-px',hourPx+'px');
+  const timed=[],withoutTime=[];
+  for(const task of tasks.filter(item=>item.planned===selected)){
+    const entry={label:task.name,time:task.start_time||'',minutes:Number(task.minutes)||30,kind:'task',item:task};
+    (entry.time?timed:withoutTime).push(entry);
+  }
+  for(const record of window.daymarkRecords||[]){
+    if(record.day!==selected||!['Meeting','Event'].includes(record.kind))continue;
+    const entry={label:record.title,time:record.time||'',minutes:60,kind:record.kind.toLowerCase(),item:record};
+    const endMatch=String(record.notes||'').match(/End time:\s*(\d{1,2}):(\d{2})/i);
+    if(endMatch&&entry.time){const stop=Number(endMatch[1])*60+Number(endMatch[2]),begin=Number(entry.time.slice(0,2))*60+Number(entry.time.slice(3));if(stop>begin)entry.minutes=stop-begin;}
+    (entry.time?timed:withoutTime).push(entry);
+  }
+  const first=start*60,last=end*60;
+  const visible=[],outside=[];
+  for(const item of timed){const begin=Number(item.time.slice(0,2))*60+Number(item.time.slice(3)),finish=begin+item.minutes;
+    if(finish<=first||begin>=last){outside.push(item);continue;}
+    visible.push({...item,begin:Math.max(first,begin),finish:Math.min(last,finish)});}
+  visible.sort((a,b)=>a.begin-b.begin||a.finish-b.finish);
+  const lanes=[];
+  for(const item of visible){let lane=lanes.findIndex(endAt=>endAt<=item.begin);if(lane<0){lane=lanes.length;lanes.push(item.finish);}else lanes[lane]=item.finish;item.lane=lane;}
+  const laneCount=Math.max(1,lanes.length);
+  for(const item of visible){
+    const block=document.createElement('button');block.type='button';block.className='timeline-event '+item.kind+(item.kind==='task'&&item.item.status==='Completed'?' completed':'');
+    const top=(item.begin-first)/60*hourPx,height=Math.max(25,(item.finish-item.begin)/60*hourPx);
+    block.style.top=top+'px';block.style.height=height+'px';block.style.left=`calc(${item.lane} * (100% / ${laneCount}))`;block.style.width=`calc(100% / ${laneCount} - 3px)`;
+    block.innerHTML='<b></b><small></small>';block.querySelector('b').textContent=item.label;block.querySelector('small').textContent=clockLabel(Number(item.time.slice(0,2))*60+Number(item.time.slice(3)));
+    block.title=item.label+' · '+clockLabel(Number(item.time.slice(0,2))*60+Number(item.time.slice(3)))+' · '+item.minutes+' minutes';
+    block.onclick=()=>item.kind==='task'?openTask(item.item):window.daymarkEditRecord?.(item.item);track.append(block);
+  }
+  const list=[...withoutTime,...outside];
+  if(list.length){const heading=document.createElement('strong');heading.textContent=outside.length?'Untimed or outside visible hours':'Untimed';untimed.append(heading);
+    for(const item of list){const button=document.createElement('button');button.type='button';button.className='timeline-untimed';button.textContent=item.label+(item.time?' · '+item.time:'');button.onclick=()=>item.kind==='task'?openTask(item.item):window.daymarkEditRecord?.(item.item);untimed.append(button);}}
+  else untimed.textContent='No untimed tasks or events.';
+}
+const expandTimeline=$('#timelineExpand');
+expandTimeline?.addEventListener('click',()=>{
+  const expanded=$('#timelineCard').classList.toggle('timeline-expanded');
+  expandTimeline.textContent=expanded?'Close expanded chart':'Expand';expandTimeline.setAttribute('aria-expanded',String(expanded));renderTimeline();
+  if(expanded)expandTimeline.focus();
+});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#timelineCard')?.classList.contains('timeline-expanded')){
+  $('#timelineCard').classList.remove('timeline-expanded');expandTimeline.textContent='Expand';expandTimeline.setAttribute('aria-expanded','false');renderTimeline();expandTimeline.focus();}});
+window.addEventListener('recordsChanged',renderTimeline);
+window.addEventListener('timelineRecordsLoaded',renderTimeline);
+
 function render(){
   window.daymarkDate=selected;
   window.dispatchEvent(new Event("tasksChanged"));
@@ -165,6 +247,7 @@ function render(){
     tr.querySelector('.project').textContent=t.project||'—';
   }
   if(!$('tbody').children.length) $('tbody').innerHTML='<tr><td colspan="9">No matching tasks</td></tr>';
+  renderTimeline();
 }
 render();
 window.daymarkTasks=tasks;
