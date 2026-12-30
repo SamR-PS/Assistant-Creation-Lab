@@ -16,18 +16,18 @@ const icon = key => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path
 document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 
 const sectionDescriptions={
-  calendar:['Calendar','Switch between day, week, month, quarter, and year views. Colors distinguish planned work, deadlines, meetings and events, records, and content. The color key sits above the calendar.'],
-  daily:['Daily schedule','Choose a day to see its planned tasks. Check the box to complete a task; use the time chart beside it to see timed work and events.'],
-  workload:['Daily workload','Shows the estimated minutes planned for the selected day and how much is complete.'],
-  deadlines:['Upcoming deadlines','Lists the next open target dates and official due dates.'],
-  tracker:['Task tracker','Add, edit, complete, filter, and delete tasks. You can make a task repeat and complete each scheduled occurrence separately.'],
-  quicktask:['Quick task','Enter a task name, estimate, planned work day, target completion and official due date. Assigned date is set to today. The task is saved to your account and appears in the calendar and tracker.'],
-  records:['Records','Store meetings, events, milestones, action items, submissions, reviews, and follow-up dates. Events can be standalone or linked to tasks.'],
-  worklog:['Work log','A dated update about work completed, decisions, results, progress, blockers, and next steps. Confirm an update to include it in the weekly briefing.'],
-  briefing:['Weekly supervisor briefing','Builds an editable weekly summary from confirmed work logs. Save it for later; it does not send anything.'],
-  assistant:['Astra Beta','Describe one task, record, or event in plain language and review the draft before saving. Choose Plan several tasks to build a workload preview around saved work days, hours, daily capacity, current tasks, and timed events. You can uncheck proposed tasks before saving or undo a recent plan if its tasks have not changed or gained linked records. This is a rule-based Beta planner; AI mode is still under construction.'],
-  content:['Content calendar','Create and review private post drafts and previews. Daymark does not publish them.'],
-  timeline:['Time chart','Shows the selected day as hourly rows. Timed tasks and meetings appear as blocks; untimed items are listed below. Expand the chart to see the full 24 hours.']
+  calendar:['Calendar','Use the view buttons to move between day, week, month, quarter and year. Select a date to focus the dashboard. The color key explains each type of item. In day and week views, drag a one-time task to reschedule it; repeating items keep their series.'],
+  daily:['Daily schedule','Choose a date in the strip or move with the arrows. Schedule lists the selected day’s work. Daily priorities brings forward open tasks, dated records and follow-ups. Use the time chart to see timed tasks and events.'],
+  workload:['Daily workload','Shows estimated work minutes planned for the selected day and the completed share. This is an estimate, not a time clock. Edit task estimates when the workload changes.'],
+  deadlines:['Upcoming deadlines','Shows open tasks by target and official due dates. Target is your planned goal; official due is the required deadline. Complete or reschedule tasks from their row.'],
+  tracker:['Task tracker','Each row is a saved task. Select the name to edit dates, estimate, project, repeat pattern or dependencies. Check off work when complete, filter by status, or delete from the edit window. Repeating tasks let you complete a single occurrence.'],
+  quicktask:['Quick task','Fast entry for a task. Add its name, optional project, estimated minutes, planned work day, target completion and official due date. Assigned date is today. Save it to see it in the task tracker, calendar and schedule.'],
+  records:['Records','Use Add record for meetings, events, milestones, action items, submissions, outcome reviews, work logs and follow-ups. A meeting or event can stand alone. Link other records to a task when useful. Select a record to edit, reschedule or delete it.'],
+  worklog:['Work log','Write a dated update about completed work, decisions, results, current progress, blockers, deliverables or next steps. Confirm the update to include it in the weekly briefing. Edit or remove it from Records.'],
+  briefing:['Weekly supervisor briefing','Choose the week and generate an editable summary from confirmed work logs. Review completed work, progress, blockers and priorities, make corrections, then save the briefing. Daymark does not send it.'],
+  assistant:['Astra Beta','Use Make a draft for one task, record or event. Review and correct its fields before saving. Use Plan several tasks for a multi-deadline workload: set your availability, build a preview, select what to save, then confirm. Open “Step-by-step Beta guide and examples” for sample wording and limits. Beta uses rules, not AI; AI mode is under construction.'],
+  content:['Content calendar','Create private Instagram or LinkedIn drafts and preview captions, images, crops, carousels and revisions. Save or approve a version for your own review. Daymark does not post or connect to those accounts.'],
+  timeline:['Time chart','Shows the selected day in hourly rows. Timed tasks and meetings appear as blocks; untimed work appears separately. Expand the chart to inspect the full day.']
 };
 const helpBox=$('#sectionHelp');
 function showSectionHelp(key){const item=sectionDescriptions[key];if(!item||!helpBox)return;
