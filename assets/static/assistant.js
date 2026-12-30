@@ -169,7 +169,8 @@
   ['Your calendar','Switch between day, week, month, quarter and year. Select a date to focus it. Drag a task to reschedule it.'],
   ['Tasks and priorities','Use Add task to save due dates, planned work, time estimates and project links. Daily priorities gather the items that need attention.'],
   ['Meetings and records','Open Records to add meetings, events, checklists, follow-ups and work logs. Confirmed work logs can feed your weekly briefing.'],
-  ['Astra is here when you need it','Use the floating star button to open Astra. Ask about your schedule or request a plan. Review suggestions before adding them.']
+  ['Astra is here when you need it','Use the floating star button to open Astra. Ask about your schedule or request a plan. Review suggestions before adding them.'],
+  ['Make Daymark yours','Use the theme button in the top bar to switch between light and dark mode. Your choice stays saved on this device.']
  ];
  let index=0;
  const title=tour.querySelector('#tourTitle'),body=tour.querySelector('#tourBody'),step=tour.querySelector('#tourStep'),dots=tour.querySelector('#tourDots'),back=tour.querySelector('#tourBack'),next=tour.querySelector('#tourNext');
@@ -182,5 +183,6 @@
  back.onclick=()=>{index=Math.max(0,index-1);render();};
  next.onclick=()=>{if(index===steps.length-1)return close();index++;render();};
  document.querySelector('#tourSkip').onclick=close;
+ document.querySelector('#tourReplay')?.addEventListener('click',()=>{index=0;render();tour.showModal();});
  if(!localStorage.getItem('daymark-tour-complete')){render();tour.showModal();}
 })();

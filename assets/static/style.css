@@ -349,3 +349,33 @@ nav a.brand{display:flex;border:0;padding:0;color:white}nav .brand strong{margin
 .tour-dialog .controls{justify-content:space-between;margin-top:14px}.tour-dialog button:disabled{opacity:.4}
 @media(max-width:650px){#assistantLauncher{width:60px;height:60px;right:max(15px,env(safe-area-inset-right));bottom:max(15px,env(safe-area-inset-bottom))}#assistant.assistant-panel{right:max(12px,env(safe-area-inset-right));bottom:max(86px,calc(env(safe-area-inset-bottom) + 86px));width:calc(100vw - 24px);max-height:75svh;padding:16px;border-radius:19px}.tour-dialog{padding:18px}}
 @media(prefers-reduced-motion:reduce){#assistantLauncher{transition:none}}
+
+#daymarkBackdrop{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.93}
+body:has(#daymarkBackdrop){position:relative;isolation:isolate;background:#f3f7fa}
+body:has(#daymarkBackdrop)>header,body:has(#daymarkBackdrop)>main{position:relative;z-index:1}
+.theme-toggle,.tour-replay{height:34px;min-width:34px;padding:0 10px;border:1px solid #ffffff42;border-radius:20px;justify-content:center;background:#ffffff12;color:inherit}
+.theme-toggle span{font-size:18px;line-height:1}
+.theme-toggle:hover,.tour-replay:hover{background:#ffffff25;color:var(--mint)}
+html[data-theme=dark] body:has(#daymarkBackdrop){background:#080f17;color:#e8f1f3}
+html[data-theme=dark] header{background:#0c1825e8;color:#e8f1f3}
+html[data-theme=dark] section:not(#assistant),html[data-theme=dark] dialog:not(.tour-dialog){background:#101d29d9;border-color:#ffffff16;color:#e8f1f3;box-shadow:0 12px 38px #0005}
+html[data-theme=dark] #assistant.assistant-panel,html[data-theme=dark] .tour-dialog{background:linear-gradient(145deg,#142531f5,#101b2af2);border-color:#b7e9dc2b;color:#eaf4f4}
+html[data-theme=dark] h1,html[data-theme=dark] h2,html[data-theme=dark] h3,html[data-theme=dark] #week b{color:#edf6f5}
+html[data-theme=dark] .subtle,html[data-theme=dark] .intro,html[data-theme=dark] .tour-dialog p{color:#a9bdc5}
+html[data-theme=dark] .calendar-day,html[data-theme=dark] .mini-month,html[data-theme=dark] #week button,html[data-theme=dark] input:not([type=checkbox]),html[data-theme=dark] select,html[data-theme=dark] textarea,html[data-theme=dark] .controls button:not(.primary){background:#172635;color:#e8f1f3;border-color:#ffffff1a}
+html[data-theme=dark] .calendar-day.outside{background:#0c1721;color:#728894}
+html[data-theme=dark] .calendar-hint,html[data-theme=dark] .assistant-tools button,html[data-theme=dark] #askAI,html[data-theme=dark] #scheduleAnswer{background:#193444;color:#d8f0ef;border-color:#ffffff18}
+html[data-theme=dark] .calendar-views [aria-pressed=true],html[data-theme=dark] #week [aria-pressed=true]{background:#14645e;color:#f0ffff}
+html[data-theme=dark] .calendar-item{background:#173951;color:#acd9ff}
+html[data-theme=dark] .calendar-item.record{background:#153b36;color:#a6e5d4}
+html[data-theme=dark] .calendar-item.deadline{background:#472b25;color:#ffc0a5}
+html[data-theme=dark] .calendar-item.meeting{background:#32294c;color:#d5c4ff}
+html[data-theme=dark] .calendar-item.content{background:#3b2943;color:#eacbff}
+html[data-theme=dark] .calendar-day.drop-target{background:#123b36}
+html[data-theme=dark] td,html[data-theme=dark] #daily>div+div,html[data-theme=dark] #deadlines button+button{border-color:#ffffff18}
+html[data-theme=dark] .avatar{background:#194940;color:#a6e5d4}
+html[data-theme=dark] .primary{background:#147e72;color:white}
+html[data-theme=dark] #assistantLauncher{background:radial-gradient(circle at 35% 27%,#effffc,#86d9cb 34%,#287b77 72%,#173d52);color:#11383d}
+html[data-theme=dark] .mini-date[aria-current=date]{box-shadow:inset 0 0 0 1px #3bdfc0}
+html[data-theme=dark] .tour-symbol{background:linear-gradient(145deg,#185a55,#368e83);color:#eafff9}
+@media(max-width:650px){.tour-replay{padding:0 8px;min-height:32px}.theme-toggle{min-width:32px;padding:0 8px}}

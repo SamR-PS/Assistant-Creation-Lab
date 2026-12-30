@@ -41,6 +41,8 @@ async function start() {
   if (!result.ok) throw Error();
   tasks.push(...await result.json());
   window.daymarkUserId = identity;
+  await loadScript('/static/theme.js');
+  await loadScript('/static/background.js');
   await loadScript('/static/app.js');
   await loadScript('/static/calendar.js');
   if (own) {
