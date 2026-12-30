@@ -165,12 +165,17 @@
  const tour=document.querySelector('#daymarkTour');
  if(!tour)return;
  const steps=[
-  ['Welcome to Daymark','Your personal workspace for tasks, plans, meetings and projects. This quick tour takes about a minute.'],
-  ['Your calendar','Switch between day, week, month, quarter and year. Select a date to focus it. Drag a task to reschedule it.'],
-  ['Tasks and priorities','Use Add task to save due dates, planned work, time estimates and project links. Daily priorities gather the items that need attention.'],
-  ['Meetings and records','Open Records to add meetings, events, checklists, follow-ups and work logs. Confirmed work logs can feed your weekly briefing.'],
-  ['Astra is here when you need it','Use the floating star button to open Astra. Ask about your schedule or request a plan. Review suggestions before adding them.'],
-  ['Make Daymark yours','Use the theme button in the top bar to switch between light and dark mode. Your choice stays saved on this device.']
+  ['Welcome to Daymark','Daymark keeps your tasks, calendar, meetings and work notes together. Use the top bar to move between Dashboard, Task tracker, Records, Briefing, Astra and Content.'],
+  ['Five calendar views','Choose Day, Week, Month, Quarter or Year. They all show the same schedule. Click a date to focus on it. In day and week views, drag a task to move its planned work day.'],
+  ['Add and manage tasks','Choose Add task and enter the task name, project, estimated minutes, assigned date, work day, target completion and official due date. You can add a start time and prerequisites too. Click a task to edit it. Delete task appears while editing and asks before removing linked records.'],
+  ['Schedule and priorities','The daily schedule shows work planned for the selected day. Use the date strip and arrows to move around. Daily workload totals estimated time. Upcoming deadlines shows due work. Daily priorities gathers open tasks, dated records and follow-ups.'],
+  ['Meetings and records','In Records, link a record to a task. Add meetings or events with a time and notes, milestones, action-item checklists, submissions, outcome reviews and follow-up dates. Mark action items complete when they are done.'],
+  ['Work logs and briefings','Add a dated Work log with completed work, decisions, results, progress, blockers, deliverables or next steps. Confirm the log to include it in a weekly briefing. In Briefing, generate a draft for a week, edit it and save it. Nothing is sent.'],
+  ['Widgets','Add and arrange dashboard widgets such as a clock, workload, deadlines or notes. Widget choices stay in this browser. Market and news widgets are manual notes, not live feeds.'],
+  ['Astra assistant','Click the floating Astra star to open the assistant. Selected day, deadlines and week summaries work from your Daymark schedule. AI questions and draft plans need an AI service to be configured. Review a proposed plan before adding its tasks.'],
+  ['Content calendar','In Content, make Instagram or LinkedIn drafts and preview captions, images, crops and carousels. Save revisions or approve a version for review. Daymark does not publish posts. Record publishing and metrics manually.'],
+  ['Reminders and appearance','Choose Reminders near the Dashboard heading to set task, deadline, meeting, follow-up and daily check-in reminders. Browser notifications need permission and Daymark open. Use the sun/moon button for light or dark mode. Your theme stays saved on this device.'],
+  ['Profiles and help','The gear opens account settings. Each profile has its own schedule. The Tour button in the top bar reopens this guide whenever you need it.']
  ];
  let index=0;
  const title=tour.querySelector('#tourTitle'),body=tour.querySelector('#tourBody'),step=tour.querySelector('#tourStep'),dots=tour.querySelector('#tourDots'),back=tour.querySelector('#tourBack'),next=tour.querySelector('#tourNext');
