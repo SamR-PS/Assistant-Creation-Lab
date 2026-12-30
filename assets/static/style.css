@@ -505,3 +505,36 @@ html[data-theme=dark] #deleteRecord{background:#492927;color:#ffc4bd}
 
 .beta-guidance>strong{display:block;color:var(--ink);font-size:12px}
 .beta-instructions{margin:5px 0 0;padding-left:20px;display:grid;gap:4px}
+
+/* A brighter lavender and coral accent palette for Daymark. */
+:root{--ink:#20213b;--muted:#706f8a;--line:#e4e1f1;--mint:#b99bff;--day-accent:#8056ed;--day-accent-strong:#6942d4;--day-coral:#ff8d72}
+body:has(#daymarkBackdrop){background:radial-gradient(ellipse at 12% 3%,#e6dcff 0,transparent 36%),radial-gradient(ellipse at 90% 15%,#ffe5e1 0,transparent 31%),radial-gradient(ellipse at 58% 82%,#dff7f5 0,transparent 35%),#f5f3fb}
+html[data-theme=dark] body:has(#daymarkBackdrop){background:radial-gradient(ellipse at 12% 3%,#342652 0,transparent 34%),radial-gradient(ellipse at 90% 12%,#42273a 0,transparent 31%),#0c101b}
+header{background:linear-gradient(110deg,#171a35f2,#22234bf0 58%,#25204bf2);border-color:#d6caff30;box-shadow:0 10px 32px #17152b2b,inset 0 1px #ffffff16}
+nav a:hover,body:not(:has(:target)) a[href="#"],body:has(:target) a:last-of-type{border-color:var(--mint);color:#fff}
+h1{color:#5b43b8}h1::after{content:" ✦";color:var(--day-coral);font-size:.58em;vertical-align:top;letter-spacing:0}
+h2 svg{color:var(--day-accent)}
+button:hover,.name:hover{color:var(--day-accent-strong)}
+.primary{background:linear-gradient(135deg,#8c63fa,#6b4adf);box-shadow:0 5px 14px #7555e633}
+.primary:hover{background:linear-gradient(135deg,#7750ee,#5938ca);color:#fff;box-shadow:0 7px 18px #7555e64d;transform:translateY(-1px)}
+.secondary{color:#6b4adf;border-color:#d1c4ff;background:#fff}
+.calendar-views [aria-pressed=true],#week [aria-pressed=true],#week [aria-pressed=true]:hover{background:linear-gradient(135deg,#7954e6,#5542b5);color:white}
+.calendar-day.is-today{box-shadow:inset 0 0 0 1.5px #8e6df1,0 0 0 2px #8e6df11c}
+.calendar-day.drop-target{border-color:#8056ed;background:#f5efff}
+#week button:hover{background:#f0eaff}
+.marked:after{background:var(--day-coral);box-shadow:0 0 0 3px #ff8d722b}
+input[type=checkbox]{accent-color:var(--day-accent)}
+.work{background:linear-gradient(135deg,#35295e,#4c4384 56%,#287d79);border-color:#ffffff38;box-shadow:0 12px 32px #32265b24}
+.work h2 svg{color:#d2c5ff}.bar{background:#ffffff2c}#progress{background:linear-gradient(90deg,#ffb47b,#ffc976 52%,#7ee8ce)}
+#done{color:#b5f5df}#deadlines .urgent{color:#d65c49}#deadlines .date.urgent{background:#fff0eb}
+#quickTask{position:relative;overflow:hidden;border-color:#d9cef7;background:linear-gradient(120deg,#fcfaffed,#f1edffdc 54%,#edf9f6e8);box-shadow:0 12px 34px #5d4a8d12}
+#quickTask:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#8d66f4,#ff9a7e,#78d9c1)}
+#quickTask h2{color:#6046bc}
+.calendar-legend .legend-swatch.work{background:#e7ddff;border-color:#8056ed66}
+.theme-toggle:hover,.tour-replay:hover{color:#e3d8ff;border-color:#b99bff}
+html[data-theme=dark] h1{color:#d5c5ff}
+html[data-theme=dark] .quick-task{background:linear-gradient(120deg,#201b38ed,#22233be8 55%,#152c2de8);border-color:#c4afff3b}
+html[data-theme=dark] .calendar-day.drop-target{background:#2b2144;border-color:#b99bff}
+html[data-theme=dark] .calendar-day.is-today{box-shadow:inset 0 0 0 1.5px #b99bff,0 0 0 2px #b99bff1c}
+html[data-theme=dark] .calendar-views [aria-pressed=true],html[data-theme=dark] #week [aria-pressed=true]{background:linear-gradient(135deg,#7654d7,#5140a6)}
+@media(prefers-reduced-motion:reduce){.primary:hover{transform:none}}

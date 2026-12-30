@@ -32,16 +32,16 @@
     const dark=document.documentElement.dataset.theme==='dark';
     const x=width*(.5+(pointer.x-.5)*.045),y=height*(.53+(pointer.y-.5)*.045);
     const glow=ctx.createRadialGradient(x,y,0,x,y,Math.max(width,height)*.62);
-    if(dark){glow.addColorStop(0,'rgba(32,128,119,.18)');glow.addColorStop(.45,'rgba(12,68,72,.08)');glow.addColorStop(1,'rgba(3,10,17,0)');}
-    else{glow.addColorStop(0,'rgba(75,186,165,.13)');glow.addColorStop(.48,'rgba(115,202,197,.07)');glow.addColorStop(1,'rgba(255,255,255,0)');}
+    if(dark){glow.addColorStop(0,'rgba(132,101,231,.15)');glow.addColorStop(.45,'rgba(71,64,138,.08)');glow.addColorStop(1,'rgba(3,10,17,0)');}
+    else{glow.addColorStop(0,'rgba(149,117,233,.12)');glow.addColorStop(.48,'rgba(114,173,224,.07)');glow.addColorStop(1,'rgba(255,255,255,0)');}
     ctx.fillStyle=glow;ctx.fillRect(0,0,width,height);
-    const colors=dark?['rgba(39,212,185,.24)','rgba(50,136,175,.16)']:['rgba(14,146,126,.15)','rgba(66,162,187,.11)'];
+    const colors=dark?['rgba(177,145,255,.23)','rgba(92,170,226,.16)']:['rgba(130,90,221,.15)','rgba(76,155,217,.12)'];
     const phase=(pointer.x-.5)*1.2+(pointer.y-.5)*.35;
     wave(height*.43,height*.055,phase, (pointer.x-.5)*height*.12,colors[0],1.1);
     wave(height*.68,height*.065,phase+1.8, (pointer.x-.5)*height*.12,colors[1],1.25);
     const halo=ctx.createRadialGradient(x,y,0,x,y,62);
-    halo.addColorStop(0,dark?'rgba(105,255,224,.12)':'rgba(49,165,147,.09)');
-    halo.addColorStop(1,'rgba(75,185,170,0)');
+    halo.addColorStop(0,dark?'rgba(203,178,255,.12)':'rgba(153,115,238,.09)');
+    halo.addColorStop(1,'rgba(144,128,232,0)');
     ctx.fillStyle=halo;ctx.beginPath();ctx.arc(x,y,62,0,Math.PI*2);ctx.fill();
   }
 
