@@ -597,6 +597,15 @@ button:active:not(:disabled),a:active{filter:brightness(.82);transform:scale(.98
 #postError{overflow-wrap:anywhere}
 html[data-theme=dark] .delete-confirm{background:#35222c;border-color:#773d50}
 html[data-theme=dark] .delete-confirm h3,html[data-theme=dark] .delete-confirm p{color:#ffe1e8}
+.timezone-note{margin:5px 0 10px;color:var(--muted);font-size:12px;line-height:1.45}
+.timezone-note strong{color:var(--text);font-weight:650;overflow-wrap:anywhere}
+.repeat-help{margin:4px 0 10px;color:var(--muted);font-size:12px;line-height:1.45}
+.repeat-until-field small{display:block;margin-top:4px;color:var(--muted);font-size:11px}
+.repeat-badge{display:inline-flex;margin:3px 0 0 6px;padding:2px 7px;border:1px solid #8c6bea55;border-radius:999px;color:#654bb2;font-size:11px;vertical-align:middle}
+.calendar-item.completed{opacity:.58;text-decoration:line-through}
+.calendar-item.skipped{opacity:.55;background:#eef0f4!important;color:#6e7480;text-decoration:line-through}
+html[data-theme=dark] .repeat-badge{color:#d6c6ff;border-color:#c4afff55}
+html[data-theme=dark] .calendar-item.skipped{background:#343646!important;color:#b9bbca}
 @media(max-width:650px){
   .app-status{width:calc(100vw - 20px);bottom:max(10px,env(safe-area-inset-bottom));gap:10px;padding:10px 12px;font-size:12px}
   .app-status>a{min-height:42px;padding:9px 12px}

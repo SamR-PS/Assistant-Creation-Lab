@@ -288,7 +288,7 @@ async function handle(req,env,ctx) {
     return response;
   }
   if (!write && /^\/lifestax\/[a-z0-9-]+\.(css|js|webp)$/.test(path)) return asset(path);
-  if (!write && ['/service-worker.js','/manifest.webmanifest','/static/style.css','/static/planner.png','/static/app.js','/static/records.js','/static/notifications.js','/static/aster-icon.png','/static/aster-icon-192.png','/static/aster-touch-icon.png','/js/widgets.js','/static/assistant.js','/static/social.js','/static/calendar.js','/static/theme.js','/static/background.js','/schedule.js'].includes(path)) {
+  if (!write && ['/service-worker.js','/manifest.webmanifest','/static/style.css','/static/planner.png','/static/app.js','/static/records.js','/static/notifications.js','/static/recurrence.js','/static/aster-icon.png','/static/aster-icon-192.png','/static/aster-touch-icon.png','/js/widgets.js','/static/assistant.js','/static/social.js','/static/calendar.js','/static/theme.js','/static/background.js','/schedule.js'].includes(path)) {
     const response=await asset(path);
     const headers=new Headers(response.headers);
     headers.set('Cache-Control','no-store');

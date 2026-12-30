@@ -2,7 +2,7 @@
   const editor = $('#entry'), form = $('#entryForm'), fields = form.elements;
   const taskFilter = $('#taskFilter'), kindFilter = $('#kindFilter');
   const report = $('#report'), week = $('#weekDate'), notice = $('#notice');
-  let records = [], active, dirty = false, loadedDay = '', loading = false;
+  let records = [], active, activeOccurrence='', dirty = false, loadedDay = '', loading = false;
 
   async function request(url, method='GET', data) {
     const response = await workspaceRequest(url, {method, headers:{'Content-Type':'application/json'},
@@ -30,6 +30,8 @@
     $('#logHelp').hidden = !log;
     $('#doneLabel').hidden = log;
     $('#meetingFields').hidden = !meeting;
+    const repeatField=fields.repeat_frequency, repeatUntil=form.querySelector('.repeat-until-field');
+    if(repeatField&&repeatUntil)repeatUntil.hidden=!meeting||!repeatField.value;
     const submission=fields.kind.value==='Submission', review=fields.kind.value==='Outcome review';
     $('#outcomeFields').hidden = !submission&&!review;
     $('#submissionStatusLabel').hidden = !submission;
@@ -39,8 +41,10 @@
     fields.task_id.required = !meeting;
   }
 
-  function edit(record) {
+  function edit(record, occurrenceDate='') {
+    if(occurrenceDate&&record)record=records.find(item=>item.id===record.id)||record;
     active = record;
+    activeOccurrence=occurrenceDate||'';
     form.reset();
     options(fields.task_id,false);
     $('#entryTitle').textContent = record ? 'Edit record' : 'Add record';
@@ -51,10 +55,17 @@
     if (taskFilter.value) fields.task_id.value = taskFilter.value;
     for (const input of fields) {
       if (!record || !input.name) continue;
-      if (input.type === 'checkbox') input.checked = !!record[input.name];
+      if(input.name==='repeat_frequency')input.value=record.repeat?.frequency||'';
+      else if(input.name==='repeat_until')input.value=record.repeat?.until||'';
+      else if (input.type === 'checkbox') input.checked = !!record[input.name];
       else input.value = record[input.name] ?? '';
     }
     showFields();
+    const skip=$('#skipRecordOccurrence');
+    skip.hidden=!(record?.repeat?.frequency&&activeOccurrence);
+    const skipped=!!activeOccurrence&&(record?.repeat_skipped||[]).includes(activeOccurrence);
+    skip.textContent=skipped?'Restore this occurrence':'Skip this occurrence';
+    if(activeOccurrence)$('#entryTitle').textContent='Edit occurrence';
     form.querySelector('[role=alert]').textContent = '';
     editor.showModal();
   }
@@ -71,6 +82,7 @@
   }
 
   fields.kind.onchange = showFields;
+  fields.repeat_frequency?.addEventListener('change',showFields);
   $('#dismiss').onclick = $('#cancelEntry').onclick = ()=>editor.close();
   $('#newRecord').onclick = ()=>edit();
   $('#deleteRecord').onclick = async ()=>{
@@ -85,6 +97,15 @@
     }catch(error){form.querySelector('[role=alert]').textContent=error.message;}
     finally{button.disabled=false;}
   };
+  $('#skipRecordOccurrence').onclick=async()=>{
+    if(!active||!activeOccurrence)return;
+    const skipped=new Set(active.repeat_skipped||[]);
+    if(skipped.has(activeOccurrence))skipped.delete(activeOccurrence);else skipped.add(activeOccurrence);
+    const button=$('#skipRecordOccurrence');button.disabled=true;
+    try{await persist({...active,repeat_skipped:[...skipped]});editor.close();notice.textContent=skipped.has(activeOccurrence)?'Occurrence skipped.':'Occurrence restored.';}
+    catch(error){form.querySelector('[role=alert]').textContent=error.message;}
+    finally{button.disabled=false;}
+  };
   $('#linked').onclick = ()=>{
     dialog.close();
     taskFilter.value = editing;
@@ -96,11 +117,15 @@
   form.onsubmit = async event => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(form));
+    let repeat;
+    try{repeat=window.daymarkRecurrence.makeRule(data.repeat_frequency,data.repeat_until,data.day);}
+    catch(error){form.querySelector('[role=alert]').textContent=error.message;return;}
+    delete data.repeat_frequency;delete data.repeat_until;
     const button = form.querySelector('.primary');
     button.disabled = true;
     try {
       await persist({...data,id:active?.id,task_id:fields.task_id.value?Number(data.task_id):null,reminder_minutes:data.reminder_minutes===''?null:Number(data.reminder_minutes),kind:fields.kind.value,
-        confirmed:fields.confirmed.checked,done:fields.done.checked});
+        repeat,repeat_skipped:active?.repeat_skipped||[],confirmed:fields.confirmed.checked,done:fields.done.checked});
       if (taskFilter.value) taskFilter.value = data.task_id;
       if (kindFilter.value) kindFilter.value = fields.kind.value;
       draw();
@@ -144,8 +169,11 @@
     entries.replaceChildren();
     priorities.replaceChildren();
     const byId = new Map(tasks.map(t=>[t.id,t]));
-    for (const t of tasks) {
-      if (!complete(t) && (t.planned===selected || t.due<=selected || t.target===selected)) {
+    for (const master of tasks) {
+      const t=master.repeat?.frequency?window.daymarkRecurrence.taskAt(master,selected):
+        master.due<selected?{...master,occurrenceDate:master.planned}:window.daymarkRecurrence.taskAt(master,selected);
+      if(!t)continue;
+      if (!complete(t) && !t.occurrenceDone && (t.planned===selected || t.due<=selected || t.target===selected)) {
         const reason = t.due<selected?'Overdue':t.due===selected?'Due today':
           t.target===selected?'Target date':'Planned';
         item(priorities,t.name,reason+' · Due '+format(t.due),()=>openTask(t));
@@ -156,13 +184,16 @@
       if (!task && !['Meeting','Event'].includes(r.kind)) continue;
       const taskName=task?.name||'No linked task';
       const log = r.kind==='Work log';
-      const follow = r.follow_up===selected;
+      const occurrence=window.daymarkRecurrence.recordAt(r,selected);
+      const follow = occurrence&&!occurrence.occurrenceSkipped&&occurrence.follow_up===selected;
+      const scheduled=occurrence&&!occurrence.occurrenceSkipped&&occurrence.day===selected;
       const meta = [r.kind,taskName,r.day];
       if (r.time) meta.push(r.time);
       if (r.follow_up) meta.push('Follow up '+r.follow_up);
+      if(r.repeat?.frequency)meta.push('↻ '+window.daymarkRecurrence.label(r.repeat));
       if (log) meta.push(r.confirmed?'Confirmed':'Draft');
-      if (!r.done && (follow || (!log && r.day===selected))) {
-        item(priorities,r.title,(follow?'Follow up · ':'')+r.kind+' · '+taskName,()=>edit(r),r);
+      if (!r.done && (follow || (!log && scheduled))) {
+        item(priorities,r.title,(follow?'Follow up · ':'')+r.kind+' · '+taskName,()=>edit(r,selected),r);
       }
       if (taskFilter.value && +taskFilter.value!==r.task_id) continue;
       if (kindFilter.value && kindFilter.value!==r.kind) continue;

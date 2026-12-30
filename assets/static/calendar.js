@@ -31,14 +31,16 @@
   function dayEvents(key){
     const tasks=window.daymarkTasks||[];
     const events=[];
-    for(const task of tasks){
+    for(const master of tasks){
+      const task=window.daymarkRecurrence.taskAt(master,key);if(!task)continue;
       if(task.planned===key) events.push({type:'task',task,label:task.name,kind:'planned',time:task.start_time||'',minutes:Number(task.minutes)||0});
       if(task.target===key) events.push({type:'task',task,label:'Target · '+task.name,kind:'deadline'});
       if(task.due===key) events.push({type:'task',task,label:'Due · '+task.name,kind:'deadline'});
     }
-    for(const record of records){
-      if(record.day===key) events.push({type:'record',record,label:record.title,kind:record.kind,time:record.time||'',minutes:record.kind==='Meeting'?60:0});
-      if(record.follow_up===key && record.day!==key) events.push({type:'record',record,label:'Follow-up · '+record.title,kind:'follow-up'});
+    for(const master of records){
+      const record=window.daymarkRecurrence.recordAt(master,key);if(!record)continue;
+      if(record.day===key) events.push({type:'record',record,label:(record.occurrenceSkipped?'Skipped · ':'')+record.title,kind:record.occurrenceSkipped?'skipped':record.kind,time:record.time||'',minutes:record.kind==='Meeting'?60:0});
+      if(!record.occurrenceSkipped&&record.follow_up===key && record.day!==key) events.push({type:'record',record,label:'Follow-up · '+record.title,kind:'follow-up'});
     }
     for(const post of posts) if(post.scheduled===key)
       events.push({type:'content',post,label:`${post.platform} · ${post.caption.slice(0,64)}`,kind:'content'});
@@ -52,12 +54,13 @@
     let issue=false;
     for(const key of keys){
       const events=dayEvents(key);
-      const workload=(window.daymarkTasks||[]).filter(t=>t.planned===key).reduce((sum,t)=>sum+(Number(t.minutes)||0),0)
-        +records.filter(r=>r.day===key&&r.kind==='Meeting'&&!r.done).length*60;
+      const workload=(window.daymarkTasks||[]).map(t=>window.daymarkRecurrence.taskAt(t,key)).filter(Boolean)
+        .filter(t=>t.planned===key&&t.status!=='Completed'&&!t.occurrenceDone).reduce((sum,t)=>sum+(Number(t.minutes)||0),0)
+        +records.map(r=>window.daymarkRecurrence.recordAt(r,key)).filter(r=>r&&!r.occurrenceSkipped&&r.kind==='Meeting'&&!r.done).length*60;
       if(workload>360){
         const candidates=Array.from({length:7},(_,i)=>keyOf(move(fromKey(key),i+1))).map(day=>({day,load:(window.daymarkTasks||[])
-          .filter(t=>t.planned===day&&t.status!=='Completed').reduce((sum,t)=>sum+(Number(t.minutes)||0),0)+
-          records.filter(r=>r.day===day&&r.kind==='Meeting'&&!r.done).length*60})).filter(item=>item.load<360).sort((a,b)=>a.load-b.load);
+          .map(t=>window.daymarkRecurrence.taskAt(t,day)).filter(t=>t&&t.planned===day&&t.status!=='Completed'&&!t.occurrenceDone).reduce((sum,t)=>sum+(Number(t.minutes)||0),0)+
+          records.map(r=>window.daymarkRecurrence.recordAt(r,day)).filter(r=>r&&!r.occurrenceSkipped&&r.kind==='Meeting'&&!r.done).length*60})).filter(item=>item.load<360).sort((a,b)=>a.load-b.load);
         const suggestion=candidates[0];
         addHint(`${fmt(fromKey(key),{weekday:'short'})}: ${duration(workload)} planned — ${suggestion?`consider moving flexible work to ${fmt(fromKey(suggestion.day),{weekday:'short',month:'short',day:'numeric'})} (${duration(suggestion.load)} scheduled).`:'no lighter day found this week; review your time blocks.'}`,true);issue=true;
       }
@@ -87,21 +90,23 @@
     const recordType=event.type==='record'?(event.record?.kind||'record').toLowerCase().replace(/\s+/g,'-'):'';
     button.className='calendar-item'+(event.type==='task'&&event.kind==='planned'?' work':'')+
       (event.type==='record'?' record '+recordType:'')+(event.type==='content'?' content':'')+
-      (event.kind==='deadline'?' deadline':'')+(event.kind==='Meeting'?' meeting':'');
+      (event.kind==='deadline'?' deadline':'')+(event.kind==='Meeting'?' meeting':'')+(event.kind==='skipped'?' skipped':'')+
+      ((event.type==='task'?event.task: event.record)?.repeat?.frequency?' repeating':'')+
+      (event.type==='task'&&event.task.occurrenceDone?' completed':'');
     if(event.type==='record'&&['Meeting','Event'].includes(event.record?.kind))button.classList.add('meeting');
     if(event.kind==='follow-up')button.classList.add('follow-up');
     button.type='button';
-    button.title=(event.time?event.time+' · ':'')+event.label;
+    button.title=(event.time?event.time+' · ':'')+event.label+(event.type==='task'&&event.task.repeat?.frequency?' · '+window.daymarkRecurrence.label(event.task.repeat):event.type==='record'&&event.record.repeat?.frequency?' · '+window.daymarkRecurrence.label(event.record.repeat):'');
     if(event.type==='task'&&(event.task.dependencies||[]).some(id=>(window.daymarkTasks||[]).some(item=>item.id===id&&item.status!=='Completed'))){
       button.classList.add('blocked');button.title='Prerequisite not complete · '+button.title;
     }
     if(event.time){const time=document.createElement('span');time.className='event-time';time.textContent=event.time;button.append(time);}
     button.append(document.createTextNode(event.label));
     if(event.type==='task'&&event.kind==='planned'){
-      button.draggable=true;
+      button.draggable=!event.task.repeat?.frequency;
       button.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/daymark-task',String(event.task.id));e.dataTransfer.effectAllowed='move';});
     }
-    button.onclick=()=>event.type==='task'?window.daymarkEditTask?.(event.task):event.type==='record'?window.daymarkEditRecord?.(event.record):window.daymarkEditPost?.(event.post);
+    button.onclick=()=>event.type==='task'?window.daymarkEditTask?.(event.task,event.task.occurrenceDate):event.type==='record'?window.daymarkEditRecord?.(event.record,event.record.occurrenceDate):window.daymarkEditPost?.(event.post);
     return button;
   }
   const tabs=document.querySelectorAll('[data-calendar-view]');

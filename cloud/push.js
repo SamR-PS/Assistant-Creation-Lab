@@ -141,6 +141,42 @@ function localTimeMs(day,time,timezone){
   }
   return guess;
 }
+const dayNumber=day=>Math.floor(Date.parse(`${day}T00:00:00Z`)/86400000);
+function shiftDay(day,amount){return new Date((dayNumber(day)+amount)*86400000).toISOString().slice(0,10);}
+function occursOn(base,rule,key){
+  if(!/^\d{4}-\d\d-\d\d$/.test(base)||!/^\d{4}-\d\d-\d\d$/.test(key)||key<base||rule?.until&&key>rule.until)return false;
+  if(!rule?.frequency)return key===base;
+  const start=new Date(`${base}T00:00:00Z`),date=new Date(`${key}T00:00:00Z`),days=dayNumber(key)-dayNumber(base);
+  if(rule.frequency==='daily')return true;
+  if(rule.frequency==='weekdays')return key===base||date.getUTCDay()>0&&date.getUTCDay()<6;
+  if(rule.frequency==='weekly')return days%7===0;
+  if(rule.frequency==='biweekly')return days%14===0;
+  if(rule.frequency==='monthly'){
+    const startMonth=start.getUTCFullYear()*12+start.getUTCMonth(),month=date.getUTCFullYear()*12+date.getUTCMonth();
+    if(month<startMonth)return false;
+    const startLast=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate();
+    const monthLast=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+    return start.getUTCDate()===startLast?date.getUTCDate()===monthLast:date.getUTCDate()===Math.min(start.getUTCDate(),monthLast);
+  }
+  if(rule.frequency==='yearly'){
+    if(start.getUTCMonth()!==date.getUTCMonth())return false;
+    const last=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+    return date.getUTCDate()===Math.min(start.getUTCDate(),last);
+  }
+  return false;
+}
+function taskOccurrence(task,key){
+  let occurrenceDay=occursOn(task.planned,task.repeat,key)?key:'';
+  if(!occurrenceDay&&task.repeat?.frequency)for(const field of ['target','due'])if(task[field]){
+    const candidate=shiftDay(key,dayNumber(task.planned)-dayNumber(task[field]));
+    if(occursOn(task.planned,task.repeat,candidate)){occurrenceDay=candidate;break;}
+  }
+  if(!occurrenceDay&&!task.repeat?.frequency&&[task.planned,task.target,task.due].includes(key))occurrenceDay=task.planned;
+  if(!occurrenceDay||(task.status==='Completed'&&occurrenceDay!==task.planned)||(task.repeat_done||[]).includes(occurrenceDay))return null;
+  const offset=dayNumber(occurrenceDay)-dayNumber(task.planned),result={...task};
+  for(const field of ['assigned','planned','target','due'])if(task[field])result[field]=shiftDay(task[field],offset);
+  return result;
+}
 async function notifyOnce(subscription,key,payload,env,query,now){
   const row=await query('INSERT OR IGNORE INTO push_deliveries(endpoint,notification_key,delivered_at) VALUES(?,?,?) RETURNING endpoint',
     subscription.endpoint,key,now).first();
@@ -167,9 +203,11 @@ export async function deliverScheduled(event,env){
       WHERE t.owner=? OR json_extract(r.body,'$.owner')=?`,sub.owner,sub.owner).all()).results.map(row=>({...JSON.parse(row.body),id:row.id}));
     for(const task of tasks){
       if(task.status==='Completed'||!atCheckin)continue;
-      const planned=prefs.workday&&task.planned===local.day;
-      const target=prefs.due&&task.target===local.day;
-      const due=prefs.due&&task.due===local.day;
+      const occurrence=task.repeat?.frequency?taskOccurrence(task,local.day):task;
+      if(!occurrence)continue;
+      const planned=prefs.workday&&occurrence.planned===local.day;
+      const target=prefs.due&&occurrence.target===local.day;
+      const due=prefs.due&&occurrence.due===local.day;
       if(!planned&&!target&&!due)continue;
       const label=due?'Officially due today':target?'Target completion today':'Planned work today';
       await notifyOnce(sub,`${sub.owner}:task:${local.day}:${task.id}`,{
@@ -179,18 +217,26 @@ export async function deliverScheduled(event,env){
     }
     for(const item of records){
       if(item.done)continue;
-      if(prefs.followups&&atCheckin&&item.follow_up===local.day){
+      const eventOccurrence=item.repeat?.frequency&&occursOn(item.day,item.repeat,local.day)?{...item,day:local.day}:item.repeat?.frequency?null:item;
+      if(eventOccurrence?.repeat_skipped?.includes(local.day))continue;
+      let followDue=!item.repeat?.frequency&&item.follow_up===local.day;
+      if(item.repeat?.frequency&&item.follow_up){
+        const followOffset=dayNumber(item.follow_up)-dayNumber(item.day),occurrenceDay=shiftDay(local.day,-followOffset);
+        followDue=occursOn(item.day,item.repeat,occurrenceDay)&&!(item.repeat_skipped||[]).includes(occurrenceDay);
+      }
+      if(prefs.followups&&atCheckin&&followDue){
         await notifyOnce(sub,`${sub.owner}:followup:${local.day}:${item.id}`,{
           title:'Follow-up due today',body:item.title,tag:`followup-${item.id}-${local.day}`,url:'/dashboard#records'
         },env,query,now);
       }
       if(!prefs.meetings||!['Meeting','Event'].includes(item.kind)||!item.time||!/^\d{4}-\d\d-\d\d$/.test(item.day))continue;
+      if(!eventOccurrence||eventOccurrence.day!==local.day)continue;
       const lead=Number.isInteger(item.reminder_minutes)?item.reminder_minutes:prefs.meetingLead;
-      const alertAt=localTimeMs(item.day,item.time,timezone)-lead*60000;
+      const alertAt=localTimeMs(eventOccurrence.day,item.time,timezone)-lead*60000;
       if(now<alertAt||now>=alertAt+5*60000)continue;
-      await notifyOnce(sub,`${sub.owner}:event:${item.day}:${item.id}`,{
+      await notifyOnce(sub,`${sub.owner}:event:${eventOccurrence.day}:${item.id}`,{
         title:lead?`${item.kind} in ${lead} minutes`:`${item.kind} starting now`,
-        body:`${item.title} · Starts at ${item.time}`,tag:`event-${item.id}-${item.day}`,url:'/dashboard#records'
+        body:`${item.title} · Starts at ${item.time}`,tag:`event-${item.id}-${eventOccurrence.day}`,url:'/dashboard#records'
       },env,query,now);
     }
     if(prefs.daily&&atCheckin){

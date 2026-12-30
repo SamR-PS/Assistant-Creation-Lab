@@ -131,17 +131,21 @@
     $('#eventTaskLabel').hidden=!hasEvent||type==='both';
     $('#saveEvent').textContent=deleting?'Delete selected task':hasRecord?'Add record':'Add to Daymark';
     $('#saveEvent').classList.toggle('danger',deleting);$('#saveEvent').classList.toggle('primary',!deleting);
+    $('#recordRepeatLabel').hidden=!hasRecord||!['Meeting','Event'].includes($('#recordKind').value);
+    $('#recordRepeatUntilWrap').hidden=!hasRecord||!$('#recordRepeat').value||!['Meeting','Event'].includes($('#recordKind').value);
   }
+  for(const [select,wrap] of [['#taskRepeat','#taskRepeatUntilWrap'],['#eventRepeat','#eventRepeatUntilWrap'],['#recordRepeat','#recordRepeatUntilWrap']])$(select).addEventListener('change',()=>{$(wrap).hidden=!$(select).value||(select==='#recordRepeat'&&!['Meeting','Event'].includes($('#recordKind').value));});
   $('#betaCreateType').onchange=updateDraftType;
   $('#manualTask').onclick=()=>{
     message.textContent='';const day=today();
     currentDraft={suggested:'task',title:''};$('#betaCreateType').value='task';
     $('#taskName').value='';$('#taskProject').value='';effortChoice(40);
     $('#taskAssigned').value=day;$('#taskPlanned').value=day;$('#taskTarget').value=day;$('#taskDue').value=day;$('#taskTime').value='';
+    $('#taskRepeat').value='';$('#taskRepeatUntil').value='';$('#taskRepeatUntilWrap').hidden=true;
     $('#parseExplanation').textContent='Manual task entry. Fill in the estimate, planned work day, target completion, and official due date, then add the task.';
     updateDraftType();draft.hidden=false;draft.scrollIntoView({block:'nearest',behavior:'smooth'});$('#taskName').focus();
   };
-  $('#recordKind').onchange=()=>{$('#recordTimeLabel').hidden=!['Meeting','Event'].includes($('#recordKind').value);};
+  $('#recordKind').onchange=()=>{$('#recordTimeLabel').hidden=!['Meeting','Event'].includes($('#recordKind').value);updateDraftType();};
   $('#parseEvent').onclick=()=>{message.textContent='';try{
       const prompt=input.value.trim();
       if(/^\s*(?:(?:please|can you|could you)\s+)?(?:delete|remove|cancel)\s+(?:the\s+)?task\b/i.test(prompt)){
@@ -162,6 +166,9 @@
       $('#taskName').value=currentDraft.title;$('#taskProject').value='';effortChoice(currentDraft.minutes);
       $('#taskAssigned').value=currentDraft.assigned;$('#taskPlanned').value=currentDraft.planned;
       $('#taskTarget').value=currentDraft.target;$('#taskDue').value=currentDraft.due;$('#taskTime').value=currentDraft.start;
+      for(const id of ['taskRepeat','eventRepeat','recordRepeat'])$('#'+id).value='';
+      for(const id of ['taskRepeatUntil','eventRepeatUntil','recordRepeatUntil'])$('#'+id).value='';
+      for(const id of ['taskRepeatUntilWrap','eventRepeatUntilWrap','recordRepeatUntilWrap'])$('#'+id).hidden=true;
       $('#eventKind').value=/\b(meet|meeting|call|appointment|conference)\b/i.test(currentDraft.title)?'Meeting':'Event';
       $('#eventTitle').value=currentDraft.title;$('#eventDay').value=currentDraft.eventDay;$('#eventTime').value=currentDraft.start;$('#eventNotes').value=currentDraft.notes;
       $('#eventReminder').value='15';$('#recordKind').value=/\b(meet|meeting|call|appointment|conference)\b/i.test(currentDraft.title)?'Meeting':currentDraft.suggested==='event'?'Event':'Action item';
@@ -185,7 +192,8 @@
         const kind=$('#recordKind').value, taskValue=$('#recordTask').value;
         const record={task_id:taskValue?Number(taskValue):null,kind,title:$('#recordTitle').value.trim(),day:$('#recordDay').value,
           follow_up:$('#recordFollowUp').value,time:$('#recordTime').value,reminder_minutes:15,notes:$('#recordNotes').value.trim(),
-          submission_status:'Planned',grade:'',feedback:'',done:false,confirmed:false};
+          submission_status:'Planned',grade:'',feedback:'',done:false,confirmed:false,
+          repeat:window.daymarkRecurrence.makeRule($('#recordRepeat').value,$('#recordRepeatUntil').value,$('#recordDay').value),repeat_skipped:[]};
         if(!record.title||!record.day)throw Error('Add a title and date for the record.');
         if(!record.task_id&&!['Meeting','Event'].includes(kind))throw Error('Choose a task to link this record to. Meetings and events can stand alone.');
         if(kind==='Work log')record.completed=record.notes||currentDraft.title;
@@ -199,14 +207,16 @@
         if(choice==='120+'&&minutes<=120)throw Error('For 120+ minutes, enter an estimate greater than 120.');
         const task={name:$('#taskName').value.trim(),project:$('#taskProject').value.trim(),minutes,
           assigned:$('#taskAssigned').value,planned:$('#taskPlanned').value,target:$('#taskTarget').value,due:$('#taskDue').value,
-          status:'Not started',start_time:$('#taskTime').value,dependencies:[]};
+          status:'Not started',start_time:$('#taskTime').value,dependencies:[],
+          repeat:window.daymarkRecurrence.makeRule($('#taskRepeat').value,$('#taskRepeatUntil').value,$('#taskPlanned').value),repeat_done:[]};
         if(!task.name||!Number.isInteger(task.minutes)||task.minutes<1||task.minutes>1440||task.assigned>task.planned||task.planned>task.target||task.target>task.due)
           throw Error('Check the task name, estimated effort, and date order (assigned, work day, target, due).');
         const response=await (window.daymarkRequest?window.daymarkRequest('/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(task)}):fetch('/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(task)}));
         const saved=await response.json();if(!response.ok)throw Error(saved.error||'Could not save the task.');newTaskId=saved.id;
         window.daymarkTasks??=[];window.daymarkTasks.push({...task,id:newTaskId});window.dispatchEvent(new Event('tasksChanged'));taskSaved=true;}
       if(wantsEvent){const event={task_id:newTaskId||($('#eventTask').value?Number($('#eventTask').value):null),kind:$('#eventKind').value,
-          title:$('#eventTitle').value.trim(),day:$('#eventDay').value,time:$('#eventTime').value,reminder_minutes:Number($('#eventReminder').value),notes:$('#eventNotes').value.trim(),follow_up:'',done:false};
+          title:$('#eventTitle').value.trim(),day:$('#eventDay').value,time:$('#eventTime').value,reminder_minutes:Number($('#eventReminder').value),notes:$('#eventNotes').value.trim(),follow_up:'',done:false,
+          repeat:window.daymarkRecurrence.makeRule($('#eventRepeat').value,$('#eventRepeatUntil').value,$('#eventDay').value),repeat_skipped:[]};
         if(!event.title||!event.day)throw Error('Check the event title and date.');
         const response=await (window.daymarkRequest?window.daymarkRequest('/records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event)}):fetch('/records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event)}));
         const saved=await response.json();if(!response.ok)throw Error(saved.error||'Could not save the event.');
@@ -223,10 +233,10 @@
  if(!tour)return;
  const steps=[
   ['Welcome to Daymark','Daymark keeps your tasks, calendar, meetings and work notes together. Use the top bar to move between Dashboard, Task tracker, Records, Briefing, Astra and Content.'],
-  ['Five calendar views','Choose Day, Week, Month, Quarter or Year. They all show the same schedule. Click a date to focus on it. In day and week views, drag a task to move its planned work day.'],
-  ['Add and manage tasks','Choose Add task and enter the task name, project, estimated minutes, assigned date, work day, target completion and official due date. You can add a start time and prerequisites too. Click a task to edit it. Delete task appears while editing and asks before removing linked records.'],
+  ['Five calendar views','Choose Day, Week, Month, Quarter or Year. They all show the same schedule. Click a date to focus on it. In day and week views, drag a one-time task to move its planned work day. Repeating tasks and events appear on each matching date.'],
+  ['Add and manage tasks','Choose Add task and enter the task name, project, estimated minutes, assigned date, work day, target completion and official due date. Use Repeat for a daily, weekday, weekly, monthly or yearly schedule; leave Repeat until blank to continue. A day checkbox completes only that occurrence. Click a task to edit it. Delete task appears while editing and asks before removing linked records.'],
   ['Schedule and priorities','The daily schedule shows work planned for the selected day. Use the date strip and arrows to move around. Daily workload totals estimated time. Upcoming deadlines shows due work. Daily priorities gathers open tasks, dated records and follow-ups.'],
-  ['Meetings and records','In Records, add standalone events or link records to tasks. Click a record to edit or reschedule its date, or delete it. Add meetings or events with a time, reminder and notes, milestones, action-item checklists, submissions, outcome reviews and follow-up dates. Mark action items complete when they are done.'],
+  ['Meetings and records','In Records, add standalone events or link records to tasks. Meetings and events can repeat; open one of its dates to skip or restore just that occurrence. Times use the device time zone shown in the form. Click a record to edit or reschedule it, or delete it. Add milestones, action items, submissions, outcome reviews and follow-up dates too.'],
   ['Work logs and briefings','Add a dated Work log with completed work, decisions, results, progress, blockers, deliverables or next steps. Confirm the log to include it in a weekly briefing. In Briefing, generate a draft for a week, edit it and save it. Nothing is sent.'],
   ['Widgets','Add and arrange dashboard widgets such as a clock, workload, deadlines or notes. Widget choices stay in this browser. Market and news widgets are manual notes, not live feeds.'],
   ['Astra assistant','1. Open Astra and choose Beta.\n2. Describe what you want to do and include a date, or choose Enter task manually.\n3. Choose Task, Record, Event, Task and event, or Delete a task.\n4. Review the fields and fill in anything missing. Records may need a task link; meetings and events can stand alone.\n5. Add the draft to Daymark. Effort suggestions are editable. AI mode is under construction.'],

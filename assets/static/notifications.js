@@ -126,10 +126,11 @@
     const tasks = window.daymarkTasks || [];
     if (preferences.workday || preferences.due) {
       for (const task of tasks) {
-        if (task.status==='Completed') continue;
-        const work = preferences.workday && task.planned===today;
-        const target = preferences.due && task.target===today;
-        const due = preferences.due && task.due===today;
+        const occurrence=task.repeat?.frequency?window.daymarkRecurrence.taskAt(task,today):task;
+        if (!occurrence||task.status==='Completed'||occurrence.occurrenceDone) continue;
+        const work = preferences.workday && occurrence.planned===today;
+        const target = preferences.due && occurrence.target===today;
+        const due = preferences.due && occurrence.due===today;
         if ((work||due||target) && saveSent(`task:${today}:${task.id}`)) {
           const why = work && due ? 'Planned work and official due date are today.' : due ? 'This task is officially due today.' : target ? 'This is the target completion date.' : 'This task is planned for today.';
           say(due?'Task due today':target?'Target completion today':'Task planned today',`${task.name} · ${why}`,`task-${task.id}-${today}`);
@@ -142,20 +143,22 @@
     if (preferences.meetings) {
       const lead = Number(preferences.meetingLead)||0;
       for (const item of records) {
-        if (!['Meeting','Event'].includes(item.kind) || item.done || !item.time) continue;
+        const occurrence=item.repeat?.frequency?window.daymarkRecurrence.recordAt(item,today):item;
+        if (!occurrence||occurrence.occurrenceSkipped||!['Meeting','Event'].includes(item.kind) || item.done || !item.time) continue;
         const itemLead=Number.isInteger(item.reminder_minutes)?item.reminder_minutes:lead;
-        const start = new Date(`${item.day}T${item.time}:00`);
+        const start = new Date(`${occurrence.day}T${item.time}:00`);
         const reminder = new Date(start.getTime()-itemLead*60000);
         const active = itemLead===0 ? now>=start && now<new Date(start.getTime()+60000) : now>=reminder && now<start;
-        if (active && saveSent(`event:${item.id}:${today}`)) {
+        if (active && saveSent(`event:${item.id}:${occurrence.day}`)) {
           const remaining=Math.max(0,Math.ceil((start-now)/60000));
-          say(remaining?`${item.kind} in ${remaining} minutes`:`${item.kind} starting now`,`${item.title} · Starts at ${item.time}`,`event-${item.id}-${today}`);
+          say(remaining?`${item.kind} in ${remaining} minutes`:`${item.kind} starting now`,`${item.title} · Starts at ${item.time}`,`event-${item.id}-${occurrence.day}`);
         }
       }
     }
     if(preferences.followups){
       for(const item of records){
-        if(item.done||item.follow_up!==today)continue;
+        const occurrence=item.repeat?.frequency?window.daymarkRecurrence.recordAt(item,today):item;
+        if(!occurrence||occurrence.occurrenceSkipped||item.done||occurrence.follow_up!==today)continue;
         if(saveSent(`followup:${item.id}:${today}`))say('Follow-up due today',item.title,`followup-${item.id}-${today}`);
       }
     }

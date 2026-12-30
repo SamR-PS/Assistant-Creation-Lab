@@ -1,5 +1,6 @@
 const day = value => typeof value==='string' && /^\d{4}-\d\d-\d\d$/.test(value)
   && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
+const repeatFrequencies = new Set(['daily','weekdays','weekly','biweekly','monthly','yearly']);
 const logFields = ['completed','decisions','results','progress','blockers','next_steps','deliverables','priorities'];
 const text = (s,n) => typeof s==='string' && s.trim() && s.length<=n;
 const unpack = row => ({...JSON.parse(row.body),id:row.id});
@@ -11,6 +12,17 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
   const owner=id;
   const match = path.match(/^\/(tasks|records)(?:\/(\d+))?$/);
   const invalid = () => fail(400,'Check the required fields and date order.');
+  const repeatRule=(raw,base)=>{
+    if(raw==null||raw==='')return null;
+    if(typeof raw!=='object'||Array.isArray(raw)||!repeatFrequencies.has(raw.frequency)||
+      (raw.until!==undefined&&raw.until!==''&&(!day(raw.until)||raw.until<base)))invalid();
+    return {frequency:raw.frequency,until:raw.until||''};
+  };
+  const repeatDates=(raw)=>{
+    if(raw===undefined)return [];
+    if(!Array.isArray(raw)||raw.length>1000||raw.some(value=>!day(value))||new Set(raw).size!==raw.length)invalid();
+    return raw;
+  };
   if (match) {
     const task = match[1]==='tasks', key = Number(match[2]);
     if (!task && owner!==id) fail(403,'Work records are private.');
@@ -62,7 +74,9 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
           (seen.add(from), (graph.get(from)||[]).some(parent=>reaches(parent,target,seen)));
         if (dependencies.some(dep=>reaches(dep,key||-1))) invalid();
       }
-      value = {name,project,minutes,assigned,planned,target,due,status,start_time,dependencies};
+      const repeat=repeatRule(d.repeat,planned);
+      value = {name,project,minutes,assigned,planned,target,due,status,start_time,dependencies,
+        repeat,repeat_done:repeatDates(d.repeat_done)};
       const body = JSON.stringify(value);
       result = await (key ? query('UPDATE tasks SET body=? WHERE id=? AND owner=? RETURNING id',body,key,owner)
         : query('INSERT INTO tasks(owner,body) VALUES(?,?) RETURNING id',owner,body)).first();
@@ -77,10 +91,13 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
       if (['Meeting','Event'].includes(kind) && time && (typeof time!=='string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))) invalid();
       if (reminder_minutes!==null && (!Number.isInteger(reminder_minutes)||reminder_minutes<0||reminder_minutes>1440)) invalid();
       if (kind==='Submission' && !['Planned','Submitted','Returned','Needs revision'].includes(submission_status)) invalid();
+      const repeat=repeatRule(d.repeat,date);
+      if(repeat&&!['Meeting','Event'].includes(kind))invalid();
       const log = kind==='Work log';
       value = {task_id:standalone?null:task_id,owner:id,title,kind,day:date,follow_up:follow_up||'',time:['Meeting','Event'].includes(kind)?time:'',reminder_minutes:['Meeting','Event'].includes(kind)?reminder_minutes:null,
         notes:notes.trim(),submission_status:kind==='Submission'?submission_status:'',grade:grade.trim(),feedback:feedback.trim(),
-        done:!log && d.done===true,confirmed:log && d.confirmed===true};
+        done:!log && d.done===true,confirmed:log && d.confirmed===true,
+        repeat,repeat_skipped:repeatDates(d.repeat_skipped)};
       if (log) {
         for (const field of logFields) {
           const item = d[field] ?? '';

@@ -20,7 +20,7 @@ const sectionDescriptions={
   daily:['Daily schedule','Choose a day to see its planned tasks. Check the box to complete a task; use the time chart beside it to see timed work and events.'],
   workload:['Daily workload','Shows the estimated minutes planned for the selected day and how much is complete.'],
   deadlines:['Upcoming deadlines','Lists the next open target dates and official due dates.'],
-  tracker:['Task tracker','Add, edit, complete, filter, and delete tasks. Each task can include a project, estimated time, work day, target date, official due date, and dependencies.'],
+  tracker:['Task tracker','Add, edit, complete, filter, and delete tasks. You can make a task repeat and complete each scheduled occurrence separately.'],
   quicktask:['Quick task','Enter a task name, estimate, planned work day, target completion and official due date. Assigned date is set to today. The task is saved to your account and appears in the calendar and tracker.'],
   records:['Records','Store meetings, events, milestones, action items, submissions, reviews, and follow-up dates. Events can be standalone or linked to tasks.'],
   worklog:['Work log','A dated update about work completed, decisions, results, progress, blockers, and next steps. Confirm an update to include it in the weekly briefing.'],
@@ -49,18 +49,32 @@ const format = (key,options={month:'short',day:'numeric'}) => date(key).toLocale
 const duration = m => [m>=60 ? Math.floor(m/60)+'h':'',m%60 || !m ? m%60+'m':''].filter(Boolean).join(' ');
 const today = iso(new Date());
 let selected = today;
-const complete = t => t.status==='Completed';
+const complete = t => t.status==='Completed'||!!t.occurrenceDone;
 const dialog = $('dialog[aria-labelledby="title"]'), form = dialog.querySelector('form');
 window.daymarkChoose = choose;
-let editing;
-function openTask(t) {
+let editing, editingOccurrence='';
+function repeatEnd(select,wrap){if(select&&wrap)wrap.hidden=!select.value;}
+let repeatField=form.elements.namedItem('repeat_frequency'),repeatUntil=form.elements.namedItem('repeat_until');
+repeatField?.addEventListener('change',()=>repeatEnd(repeatField,form.querySelector('.repeat-until-field')));
+function openTask(t,occurrenceDate='') {
+  if(occurrenceDate&&t)t=tasks.find(item=>item.id===t.id)||t;
   editing = t?.id;
+  editingOccurrence=occurrenceDate||'';
   $("#linked").hidden = !t;
   $('#deleteTask').hidden = !t;
   $('#title').textContent = t ? 'Edit task' : 'Add task';
   const values = t || {name:'',minutes:60,status:'Not started',assigned:selected<today?selected:today,
-    project:'',start_time:'',dependencies:[],planned:selected,target:selected,due:selected};
-  for (const field of form.elements) if (field.name) field.value = values[field.name];
+    project:'',start_time:'',dependencies:[],planned:selected,target:selected,due:selected,repeat:null,repeat_done:[]};
+  for (const field of form.elements) if (field.name) {
+    if(field.name==='repeat_frequency')field.value=t?.repeat?.frequency||'';
+    else if(field.name==='repeat_until')field.value=t?.repeat?.until||'';
+    else field.value=values[field.name]??'';
+  }
+  repeatEnd(repeatField,form.querySelector('.repeat-until-field'));
+  $('#repeatTaskOccurrence').hidden=!(t?.repeat?.frequency&&editingOccurrence);
+  $('#repeatTaskOccurrenceText').textContent=editingOccurrence?'Occurrence on '+format(editingOccurrence,{dateStyle:'full'}):'';
+  const occurrenceDone=!!editingOccurrence&&(t?.repeat_done||[]).includes(editingOccurrence);
+  $('#completeTaskOccurrence').textContent=occurrenceDone?'Undo this occurrence':'Complete this occurrence';
   const dependencySelect=$('#taskDependencies');
   dependencySelect.replaceChildren();
   for(const item of tasks.filter(item=>item.id!==t?.id)) {
@@ -72,22 +86,25 @@ function openTask(t) {
   dialog.showModal();
 }
 window.daymarkEditTask=openTask;
-async function save(t,id) {
+async function save(t,id,keepSelection=false) {
   const response = await workspaceRequest(id ? '/tasks/'+id : '/tasks',{
     method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(t)
   });
   const result = await response.json();
   if (!response.ok) throw Error(result.error);
   const previous = tasks.findIndex(item => item.id===id);
-  if(previous<0) tasks.push({...t,id:result.id});
-  else tasks[previous]=t;
+  if(previous<0) tasks.push(result);
+  else tasks[previous]=result;
   tasks.sort((a,b)=>a.due.localeCompare(b.due)||a.id-b.id);
-  selected=t.planned;
+  selected=keepSelection?selected:result.planned;
   $('#filter').value='';
   render();
   window.dispatchEvent(new Event('tasksChanged'));
 }
 const quickForm=$('#quickTaskForm');
+const quickRepeat=quickForm?.elements.namedItem('repeat_frequency');
+const quickRepeatUntil=quickForm?.elements.namedItem('repeat_until');
+quickRepeat?.addEventListener('change',()=>repeatEnd(quickRepeat,quickForm.querySelector('.repeat-until-field')));
 function setQuickDates(){for(const name of ['planned','target','due']){const field=quickForm?.elements.namedItem(name);if(field&&!field.value)field.value=today;}}
 setQuickDates();
 quickForm?.elements.namedItem('minutes')?.addEventListener('change',event=>{$('#quickCustomWrap').hidden=event.target.value!=='180';});
@@ -95,14 +112,16 @@ quickForm?.addEventListener('submit',async event=>{
   event.preventDefault();
   const data=Object.fromEntries(new FormData(quickForm));
   const minutes=Number(data.minutes==='180'?data.customMinutes:data.minutes);
+  let repeat;
+  try{repeat=window.daymarkRecurrence.makeRule(data.repeat_frequency,data.repeat_until,data.planned);}catch(error){$('#quickTaskMessage').textContent=error.message;return;}
   const task={name:data.name.trim(),project:data.project.trim(),minutes,assigned:today,
-    planned:data.planned,target:data.target,due:data.due,status:'Not started',start_time:'',dependencies:[]};
+    planned:data.planned,target:data.target,due:data.due,status:'Not started',start_time:'',dependencies:[],repeat,repeat_done:[]};
   const status=$('#quickTaskMessage');
   if(!task.name||!Number.isInteger(task.minutes)||task.minutes<1||task.minutes>1440||(data.minutes==='180'&&task.minutes<=120)||task.planned<task.assigned||task.target<task.planned||task.due<task.target){
     status.textContent='Check the task name, estimate, and date order: planned work day, target completion, then official due date.';return;
   }
   const button=quickForm.querySelector('[type=submit]');button.disabled=true;status.textContent='Saving task…';
-  try{await save(task);quickForm.reset();quickForm.elements.minutes.value='40';$('#quickCustomWrap').hidden=true;setQuickDates();status.textContent='Task saved. It is now in your schedule and task tracker.';}
+  try{await save(task);quickForm.reset();quickForm.elements.minutes.value='40';$('#quickCustomWrap').hidden=true;repeatEnd(quickRepeat,quickForm.querySelector('.repeat-until-field'));setQuickDates();status.textContent='Task saved. It is now in your schedule and task tracker.';}
   catch(error){status.textContent=error.message||'Could not save the task.';}
   finally{button.disabled=false;}
 });
@@ -111,10 +130,23 @@ form.onsubmit = async event => {
   const data = Object.fromEntries(new FormData(form));
   data.minutes=Number(data.minutes);
   data.dependencies=[...$('#taskDependencies').selectedOptions].map(option=>Number(option.value));
+  try{data.repeat=window.daymarkRecurrence.makeRule(data.repeat_frequency,data.repeat_until,data.planned);}
+  catch(error){dialog.querySelector('[role=alert]').textContent=error.message;return;}
+  delete data.repeat_frequency;delete data.repeat_until;
+  data.repeat_done=tasks.find(item=>item.id===editing)?.repeat_done||[];
   form.querySelector('.primary').disabled=true;
   try { await save({...data,id:editing},editing); dialog.close(); }
   catch(e) { dialog.querySelector('[role=alert]').textContent=e.message; }
   finally { form.querySelector('.primary').disabled=false; }
+};
+$('#completeTaskOccurrence').onclick=async()=>{
+  const task=tasks.find(item=>item.id===editing);if(!task||!editingOccurrence)return;
+  const done=new Set(task.repeat_done||[]);
+  if(done.has(editingOccurrence))done.delete(editingOccurrence);else done.add(editingOccurrence);
+  const button=$('#completeTaskOccurrence');button.disabled=true;
+  try{await save({...task,repeat_done:[...done]},task.id,true);dialog.close();}
+  catch(error){dialog.querySelector('[role=alert]').textContent=error.message;}
+  finally{button.disabled=false;}
 };
 $('#cancel').onclick=$('#close').onclick=()=>dialog.close();
 $('#add').onclick=()=>openTask();
@@ -150,7 +182,7 @@ function row(parent,tag,markup,t) {
   const el=document.createElement(tag);
   el.innerHTML=markup;
   el.querySelector('.name').textContent=t.name;
-  el.onclick=()=>openTask(t);
+  el.onclick=()=>openTask(t,t.occurrenceDate);
   $(parent).append(el);
   return el;
 }
@@ -169,13 +201,14 @@ function renderTimeline(){
   }
   track.style.height=(end-start)*hourPx+'px';track.style.setProperty('--hour-px',hourPx+'px');
   const timed=[],withoutTime=[];
-  for(const task of tasks.filter(item=>item.planned===selected)){
+  for(const task of tasks.map(item=>window.daymarkRecurrence.taskAt(item,selected)).filter(item=>item&&item.planned===selected)){
     const entry={label:task.name,time:task.start_time||'',minutes:Number(task.minutes)||30,kind:'task',item:task};
     (entry.time?timed:withoutTime).push(entry);
   }
   for(const record of window.daymarkRecords||[]){
-    if(record.day!==selected||!['Meeting','Event'].includes(record.kind))continue;
-    const entry={label:record.title,time:record.time||'',minutes:60,kind:record.kind.toLowerCase(),item:record};
+    const occurrence=window.daymarkRecurrence.recordAt(record,selected);
+    if(!occurrence||occurrence.occurrenceSkipped||!['Meeting','Event'].includes(record.kind))continue;
+    const entry={label:record.title,time:record.time||'',minutes:60,kind:record.kind.toLowerCase(),item:occurrence};
     const endMatch=String(record.notes||'').match(/End time:\s*(\d{1,2}):(\d{2})/i);
     if(endMatch&&entry.time){const stop=Number(endMatch[1])*60+Number(endMatch[2]),begin=Number(entry.time.slice(0,2))*60+Number(entry.time.slice(3));if(stop>begin)entry.minutes=stop-begin;}
     (entry.time?timed:withoutTime).push(entry);
@@ -190,16 +223,16 @@ function renderTimeline(){
   for(const item of visible){let lane=lanes.findIndex(endAt=>endAt<=item.begin);if(lane<0){lane=lanes.length;lanes.push(item.finish);}else lanes[lane]=item.finish;item.lane=lane;}
   const laneCount=Math.max(1,lanes.length);
   for(const item of visible){
-    const block=document.createElement('button');block.type='button';block.className='timeline-event '+item.kind+(item.kind==='task'&&item.item.status==='Completed'?' completed':'');
+    const block=document.createElement('button');block.type='button';block.className='timeline-event '+item.kind+(item.kind==='task'&&complete(item.item)?' completed':'');
     const top=(item.begin-first)/60*hourPx,height=Math.max(25,(item.finish-item.begin)/60*hourPx);
     block.style.top=top+'px';block.style.height=height+'px';block.style.left=`calc(${item.lane} * (100% / ${laneCount}))`;block.style.width=`calc(100% / ${laneCount} - 3px)`;
     block.innerHTML='<b></b><small></small>';block.querySelector('b').textContent=item.label;block.querySelector('small').textContent=clockLabel(Number(item.time.slice(0,2))*60+Number(item.time.slice(3)));
     block.title=item.label+' · '+clockLabel(Number(item.time.slice(0,2))*60+Number(item.time.slice(3)))+' · '+item.minutes+' minutes';
-    block.onclick=()=>item.kind==='task'?openTask(item.item):window.daymarkEditRecord?.(item.item);track.append(block);
+    block.onclick=()=>item.kind==='task'?openTask(item.item,item.item.occurrenceDate):window.daymarkEditRecord?.(item.item,item.item.occurrenceDate);track.append(block);
   }
   const list=[...withoutTime,...outside];
   if(list.length){const heading=document.createElement('strong');heading.textContent=outside.length?'Untimed or outside visible hours':'Untimed';untimed.append(heading);
-    for(const item of list){const button=document.createElement('button');button.type='button';button.className='timeline-untimed';button.textContent=item.label+(item.time?' · '+item.time:'');button.onclick=()=>item.kind==='task'?openTask(item.item):window.daymarkEditRecord?.(item.item);untimed.append(button);}}
+    for(const item of list){const button=document.createElement('button');button.type='button';button.className='timeline-untimed';button.textContent=item.label+(item.time?' · '+item.time:'');button.onclick=()=>item.kind==='task'?openTask(item.item,item.item.occurrenceDate):window.daymarkEditRecord?.(item.item,item.item.occurrenceDate);untimed.append(button);}}
   else untimed.textContent='No untimed tasks or events.';
 }
 const expandTimeline=$('#timelineExpand');
@@ -224,11 +257,11 @@ function render(){
     button.title=format(key,{dateStyle:'full'});
     button.setAttribute('aria-pressed',key===selected);
     button.innerHTML=format(key,{weekday:'short'})+'<b>'+date(key).getDate()+'</b>';
-    if(tasks.some(t=>t.planned===key)) button.className='marked';
+    if(tasks.some(t=>window.daymarkRecurrence.taskAt(t,key))) button.className='marked';
     button.onclick=()=>choose(key);
     $('#week').append(button);
   }
-  const daily=tasks.filter(t=>t.planned===selected).sort((a,b)=>complete(a)-complete(b));
+  const daily=tasks.map(t=>window.daymarkRecurrence.taskAt(t,selected)).filter(t=>t&&t.planned===selected).sort((a,b)=>complete(a)-complete(b));
   const sum=items=>items.reduce((total,t)=>total+t.minutes,0);
   const total=sum(daily), done=sum(daily.filter(complete));
   $('#hours').textContent=duration(total);
@@ -249,7 +282,13 @@ function render(){
     box.onclick=async e=>{
       e.stopPropagation();
       box.disabled=true;
-      try { await save({...t,status:box.checked?'Completed':'Not started'},t.id); }
+      try {
+        if(t.repeat?.frequency){
+          const master=tasks.find(item=>item.id===t.id),done=new Set(master?.repeat_done||[]);
+          if(box.checked)done.add(t.occurrenceDate);else done.delete(t.occurrenceDate);
+          await save({...master,repeat_done:[...done]},t.id,true);
+        }else await save({...t,status:box.checked?'Completed':'Not started'},t.id);
+      }
       catch(error){ render(); alert(error.message); }
     };
   }
@@ -266,6 +305,7 @@ function render(){
       <td>${format(t.target)}</td><td>${format(t.due)}</td>
       <td><span class="badge ${complete(t)?'green':t.status==='In progress'?'blue':''}">${t.status}</span></td><td>${icon('edit')}</td>`,t);
     tr.querySelector('.project').textContent=t.project||'—';
+    if(t.repeat?.frequency){const badge=document.createElement('small');badge.className='repeat-badge';badge.textContent='↻ '+window.daymarkRecurrence.label(t.repeat);tr.querySelector('td').append(badge);}
   }
   if(!$('tbody').children.length) $('tbody').innerHTML='<tr><td colspan="9">No matching tasks</td></tr>';
   renderTimeline();
