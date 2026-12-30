@@ -13,6 +13,21 @@ const redirect = path => new Response(null,{status:303,headers:{Location:path}})
 const validName = name => /^[a-z0-9_-]{3,32}$/.test(name);
 const digest = async text => hex(await hash(text));
 const equal = (a,b) => crypto.subtle.timingSafeEqual(new TextEncoder().encode(a),new TextEncoder().encode(b));
+async function readJson(req,limit=200000) {
+  if(!req.body)return null;
+  const reader=req.body.getReader(),chunks=[];
+  let size=0;
+  while(true){
+    const {done,value}=await reader.read();
+    if(done)break;
+    size+=value.byteLength;
+    if(size>limit){await reader.cancel().catch(()=>{});fail(413,'Request too large');}
+    chunks.push(value);
+  }
+  const body=new Uint8Array(size);let offset=0;
+  for(const chunk of chunks){body.set(chunk,offset);offset+=chunk.byteLength;}
+  try{return JSON.parse(new TextDecoder().decode(body));}catch{return null;}
+}
 
 async function handle(req,env,ctx) {
   const url = new URL(req.url), path = url.pathname;
@@ -23,7 +38,7 @@ async function handle(req,env,ctx) {
   if (write && (req.headers.get('Origin')!==url.origin ||
       req.headers.get('Content-Type')?.split(';')[0]!=='application/json')) fail(403,'Invalid origin');
   if (Number(req.headers.get('Content-Length'))>200000) fail(413,'Request too large');
-  const data = write ? await req.json().catch(()=>null) : {};
+  const data = write ? await readJson(req) : {};
   if (!data || typeof data!=='object' || Array.isArray(data)) fail(400,'Invalid request');
   const asset = file => env.ASSETS.fetch(new URL(file,url));
   if (!write && ['/css/style.css','/js/main.js','/js/intro.js','/account.js','/account.css'].includes(path)) return asset(path);
@@ -61,9 +76,6 @@ async function handle(req,env,ctx) {
   if (login && req.method==='POST') {
     if (fresh) {
       if (setupIssue) fail(503,setupIssue);
-      if (username!=='owner' || typeof data.password!=='string' ||
-          !equal(await digest(data.password),await digest(env.OWNER_SETUP_KEY)))
-        fail(401,'Owner setup failed. Use the exact Production setup key, or replace it in Cloudflare and deploy again.');
       const statements = schema.split(';').map(sql=>sql.trim()).filter(Boolean);
       await env.DB.batch(statements.map(sql=>env.DB.prepare(sql.replace(
         /^CREATE (TABLE|INDEX) /,'CREATE $1 IF NOT EXISTS '))));
@@ -73,6 +85,11 @@ async function handle(req,env,ctx) {
     const rate = await query(`INSERT INTO attempts VALUES(?,?,1)
       ON CONFLICT(address) DO UPDATE SET tries=tries+1 RETURNING tries`,ip,now+600000).first();
     if (rate.tries>10) fail(429,'Too many attempts. Try again in 10 minutes.');
+    if (fresh) {
+      if (username!=='owner' || typeof data.password!=='string' ||
+          !equal(await digest(data.password),await digest(env.OWNER_SETUP_KEY)))
+        fail(401,'Owner setup failed. Use the exact Production setup key, or replace it in Cloudflare and deploy again.');
+    }
     if (!validName(username) || typeof data.password!=='string' || data.password.length>256)
       fail(401,'Invalid username or password.');
     // An empty database stays locked until the operator adds a runtime secret.
@@ -313,6 +330,9 @@ export default {
     const lifeStaxImages = new URL(req.url).pathname==='/lifestax' ? "; img-src 'self' data:" : '';
     response.headers.set('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"+lifeStaxImages);
     response.headers.set('X-Content-Type-Options','nosniff');
+    response.headers.set('X-Frame-Options','DENY');
+    response.headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');
+    if(new URL(req.url).protocol==='https:')response.headers.set('Strict-Transport-Security','max-age=31536000');
     return response;
   }
 };
