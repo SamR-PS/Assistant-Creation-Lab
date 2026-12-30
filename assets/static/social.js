@@ -68,7 +68,7 @@
   }
   async function loadPreview(post){imageIndex=0;renderPreview(post,await imageSources(post));}
   function clearForm(){form.reset();form.elements.scheduled.value=today;form.elements.crop.value=50;form.elements.status && (form.elements.status.value='Draft');pendingFiles=[];localImages=[];imageIndex=0;
-    $('#deletePost').hidden=true;$('#recordPublished').hidden=false;$('#approvePost').hidden=false;$('#postMetrics').hidden=true;
+    $('#deletePost').hidden=true;$('#deletePostConfirm').hidden=true;$('#recordPublished').hidden=false;$('#approvePost').hidden=false;$('#postMetrics').hidden=true;
     $('#postStatus').textContent='Draft only. No account is connected and no publishing action exists.';$('#postError').textContent='';}
   async function edit(post){
     active=post||null;clearForm();
@@ -120,11 +120,34 @@
     try{const post=await save('Published (manual record)');$('#postStatus').textContent=post.metrics.verified?'Manually recorded as published with verified metrics.':'Manually recorded as published; metrics are not marked verified.';}
     catch(error){$('#postError').textContent=error.message;}
   };
-  $('#deletePost').onclick=async()=>{
-    if(!active||!confirm('Delete this saved content draft?'))return;
-    try{const response=await request(`/content/${active.id}`,{method:'DELETE',headers:{'Content-Type':'application/json'},body:'{}'});if(!response.ok)throw Error();
-      posts=posts.filter(post=>post.id!==active.id);await mediaStore('delete',mediaKey(active.id,0));listPosts();window.dispatchEvent(new Event('contentChanged'));editor.close();}
-    catch{$('#postError').textContent='Could not delete this draft.';}
+  $('#deletePost').onclick=()=>{
+    if(!active)return;
+    $('#postError').textContent='';
+    $('#deletePostConfirm').hidden=false;
+    $('#confirmDeletePost').focus();
+  };
+  $('#cancelDeletePost').onclick=()=>{
+    $('#deletePostConfirm').hidden=true;
+    $('#deletePost').focus();
+  };
+  $('#confirmDeletePost').onclick=async()=>{
+    if(!active)return;
+    const post=active,button=$('#confirmDeletePost');
+    button.disabled=true;button.textContent='Deleting…';$('#cancelDeletePost').disabled=true;
+    $('#postStatus').textContent='Deleting draft…';$('#postError').textContent='';
+    try{
+      const response=await request(`/content/${post.id}`,{method:'DELETE',headers:{'Content-Type':'application/json'},body:'{}'});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw Error(result.error||`Could not delete this draft (request failed: ${response.status}).`);
+      if(result.deleted!==true)throw Error('Daymark did not confirm the deletion. Reload and try again.');
+      posts=posts.filter(item=>item.id!==post.id);
+      for(const item of post.media||[])if(item.startsWith('local:'))try{await mediaStore('delete',mediaKey(post.id,item.slice(6)));}catch{}
+      listPosts();window.dispatchEvent(new Event('contentChanged'));editor.close();
+    }catch(error){
+      $('#postError').textContent=error.message||'Could not delete this draft. Check your connection and try again.';
+      $('#postStatus').textContent='The draft was not deleted.';
+      $('#deletePostConfirm').hidden=false;
+    }finally{button.disabled=false;button.textContent='Delete draft';$('#cancelDeletePost').disabled=false;}
   };
   for(const field of form.elements)if(field.name)field.addEventListener('input',()=>renderPreview(selectedDraft(),pendingFiles.length?pendingFiles.map(file=>URL.createObjectURL(file)):localImages));
   $('#localImages').onchange=()=>{pendingFiles=[...$('#localImages').files].slice(0,10);localImages=pendingFiles.map(file=>URL.createObjectURL(file));imageIndex=0;renderPreview(selectedDraft(),localImages);};

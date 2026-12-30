@@ -137,6 +137,10 @@
     <label>Impressions<input type="number" name="impressions" min="0" max="1000000000" value="0"></label><label>Reach<input type="number" name="reach" min="0" max="1000000000" value="0"></label><label>Likes<input type="number" name="likes" min="0" max="1000000000" value="0"></label><label>Comments<input type="number" name="comments" min="0" max="1000000000" value="0"></label><label>Clicks<input type="number" name="clicks" min="0" max="1000000000" value="0"></label>
   </div>
   <p id="postStatus" role="status"></p><p id="postError" role="alert"></p>
+  <div id="deletePostConfirm" class="delete-confirm" role="alertdialog" aria-labelledby="deletePostQuestion" hidden>
+    <div><h3 id="deletePostQuestion">Delete this saved content draft?</h3><p>This removes the draft from your Daymark account. It cannot be undone.</p></div>
+    <div class="controls"><button type="button" id="cancelDeletePost">Keep draft</button><button type="button" id="confirmDeletePost" class="danger">Delete draft</button></div>
+  </div>
   <div class="controls post-actions"><button type="button" id="deletePost">Delete</button><button type="button" id="recordPublished">Record manually as published</button><button type="button" id="approvePost">Approve this version</button><button class="primary">Save draft</button></div>
  </form>
 </dialog>
