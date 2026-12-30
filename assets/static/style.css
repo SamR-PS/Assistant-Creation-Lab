@@ -354,6 +354,11 @@ nav a.brand{display:flex;border:0;padding:0;color:white}nav .brand strong{margin
 body:has(#daymarkBackdrop){position:relative;isolation:isolate;background:#f3f7fa}
 body:has(#daymarkBackdrop)>header,body:has(#daymarkBackdrop)>main{position:relative;z-index:1}
 .theme-toggle,.tour-replay{height:34px;min-width:34px;padding:0 10px;border:1px solid #ffffff42;border-radius:20px;justify-content:center;background:#ffffff12;color:inherit}
+.theme-toggle{width:36px;height:36px;min-width:36px;flex:0 0 36px;padding:0;aspect-ratio:1;line-height:1}
+.tour-replay{flex:0 0 auto;white-space:nowrap}
+.avatar{width:36px;height:36px;min-width:36px;flex:0 0 36px;aspect-ratio:1;padding:0;line-height:1;justify-content:center;align-items:center;white-space:nowrap}
+nav a:not(.brand) svg,nav button svg{width:18px;height:18px;min-width:18px;flex:0 0 18px;object-fit:contain}
+nav>a:not(.brand){flex:0 0 auto;white-space:nowrap}
 .theme-toggle span{font-size:18px;line-height:1}
 .theme-toggle:hover,.tour-replay:hover{background:#ffffff25;color:var(--mint)}
 html[data-theme=dark] body:has(#daymarkBackdrop){background:#080f17;color:#e8f1f3}
