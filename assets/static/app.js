@@ -32,6 +32,7 @@ let editing;
 function openTask(t) {
   editing = t?.id;
   $("#linked").hidden = !t;
+  $('#deleteTask').hidden = !t;
   $('#title').textContent = t ? 'Edit task' : 'Add task';
   const values = t || {name:'',minutes:60,status:'Not started',assigned:selected<today?selected:today,
     project:'',start_time:'',dependencies:[],planned:selected,target:selected,due:selected};
@@ -73,6 +74,28 @@ form.onsubmit = async event => {
 };
 $('#cancel').onclick=$('#close').onclick=()=>dialog.close();
 $('#add').onclick=()=>openTask();
+$('#deleteTask').onclick=async()=>{
+  const task=tasks.find(item=>item.id===editing);
+  if(!task)return;
+  const linked=(window.daymarkRecords||[]).filter(record=>record.task_id===editing).length;
+  const dependent=tasks.filter(item=>(item.dependencies||[]).includes(editing)).length;
+  const detail=[linked?`${linked} linked record${linked===1?'':'s'} will also be deleted`:null,
+    dependent?`${dependent} dependent task${dependent===1?'':'s'} will remain and lose this dependency`:null].filter(Boolean).join('. ');
+  if(!confirm(`Delete “${task.name}”?${detail?' '+detail+'.':''} This cannot be undone.`))return;
+  const button=$('#deleteTask');button.disabled=true;
+  try{
+    const response=await workspaceRequest('/tasks/'+editing,{method:'DELETE',headers:{'Content-Type':'application/json'},body:'{}'});
+    const result=await response.json();if(!response.ok)throw Error(result.error||'Could not delete this task.');
+    const deleted=editing;
+    for(let i=tasks.length-1;i>=0;i--){
+      if(tasks[i].id===deleted)tasks.splice(i,1);
+      else tasks[i].dependencies=(tasks[i].dependencies||[]).filter(id=>id!==deleted);
+    }
+    if(window.daymarkRecords)window.daymarkRecords=window.daymarkRecords.filter(record=>record.task_id!==deleted);
+    dialog.close();render();window.dispatchEvent(new Event('tasksChanged'));window.dispatchEvent(new Event('recordsChanged'));
+  }catch(error){dialog.querySelector('[role=alert]').textContent=error.message;}
+  finally{button.disabled=false;}
+};
 $('#today').textContent=format(today,{dateStyle:'full'});
 $('#prev').onclick=()=>choose(shift(selected,-7));
 $('#next').onclick=()=>choose(shift(selected,7));

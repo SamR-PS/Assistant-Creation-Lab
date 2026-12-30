@@ -14,6 +14,23 @@ export async function planner({url,method,data:d,id,admin,query,fail,json}) {
   if (match) {
     const task = match[1]==='tasks', key = Number(match[2]);
     if (!task && owner!==id) fail(403,'Work records are private.');
+    if(task && method==='DELETE' && key){
+      const row=await query('SELECT id,body FROM tasks WHERE id=? AND owner=?',key,owner).first();
+      if(!row)fail(404,'Unknown task.');
+      const children=(await query('SELECT id,body FROM tasks WHERE owner=?',owner).all()).results;
+      const updates=[];
+      for(const child of children){
+        if(child.id===key)continue;
+        const body=JSON.parse(child.body);
+        if(Array.isArray(body.dependencies)&&body.dependencies.includes(key)){
+          body.dependencies=body.dependencies.filter(dependency=>dependency!==key);
+          updates.push(query('UPDATE tasks SET body=? WHERE id=? AND owner=?',JSON.stringify(body),child.id,owner));
+        }
+      }
+      updates.push(query('DELETE FROM records WHERE task_id=?',key),query('DELETE FROM tasks WHERE id=? AND owner=?',key,owner));
+      for(const statement of updates)await statement.run();
+      return json({deleted:true});
+    }
     if (method==='GET' && !key) {
       const sql = task ? 'SELECT id,body FROM tasks WHERE owner=? ORDER BY json_extract(body,"$.due"),id'
         : 'SELECT r.id,r.body FROM records r JOIN tasks t ON t.id=r.task_id WHERE t.owner=? ORDER BY json_extract(r.body,"$.day") DESC,r.id DESC';
