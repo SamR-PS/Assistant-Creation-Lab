@@ -2,6 +2,10 @@
 
 A local desktop organizer for Windows and macOS. Start with a folder of copies.
 
+## Open from Aster
+
+The Aster project card opens the browser version at `/strata`. It uses the browser's local folder picker and works in Chrome or Edge on desktop. It reads and moves files only within the folder you choose. The browser version does not upload file contents. Its Undo button is available for the latest batch while the page stays open. Mobile Safari and browsers without the File System Access API cannot move local folders from a webpage; use a desktop build there instead.
+
 ## Download a build
 
 Open [Strata desktop builds](https://github.com/SamR-PS/Assistant-Creation-Lab/actions/workflows/strata.yml) while signed in to GitHub. Choose a completed run and scroll to Artifacts. Choose windows-latest for Windows x64, macos-latest for Apple silicon or macos-15-intel for Intel Macs. Artifacts expire. Extract the download and the inner Strata.zip. Open Strata.app on Mac or Strata.exe inside the extracted Windows folder. Keep its support files together. Builds are unsigned and your system may block them.

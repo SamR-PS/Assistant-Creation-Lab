@@ -3,7 +3,8 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QStandardPaths, QThread, Signal
 from PySide6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QCheckBox, QTableWidget, QTableWidgetItem, QFileDialog,
-    QLineEdit, QComboBox, QMessageBox, QHeaderView, QAbstractItemView)
+    QLineEdit, QComboBox, QMessageBox, QHeaderView, QAbstractItemView,
+    QStyledItemDelegate)
 from organize import Journal, safe_root, scan
 
 
@@ -26,6 +27,7 @@ class Strata(QWidget):
             QStandardPaths.StandardLocation.AppLocalDataLocation)))
         self.root = None
         self.rows = []
+        self.destinations = ['Documents','Spreadsheets','Presentations','Pictures','Videos','Music','Archives','School','Work','Personal']
         layout = QVBoxLayout(self)
         layout.setContentsMargins(28, 26, 28, 26)
         layout.setSpacing(16)
@@ -74,15 +76,17 @@ class Strata(QWidget):
         self.status = QLabel()
         layout.addWidget(self.status)
         self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(['File', 'Size', 'Proposed destination', 'Review'])
+        self.table.setHorizontalHeaderLabels(['File', 'Size', 'Proposed destination · double-click to edit', 'Review'])
+        self.table.setItemDelegateForColumn(2, DestinationDelegate(self.destinations, self.table))
         self.table.verticalHeader().hide()
         self.table.verticalHeader().setDefaultSectionSize(38)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         for col in (0, 2):
             self.table.horizontalHeader().setSectionResizeMode(col, QHeaderView.ResizeMode.Stretch)
-        self.table.itemChanged.connect(self.total)
+        self.table.itemChanged.connect(self.changed)
+        self.table.cellDoubleClicked.connect(self.edit_destination)
         layout.addWidget(self.table)
-        layout.addWidget(QLabel('Loose files only  ·  Dates use last modification  ·  Duplicate copies are never deleted'))
+        layout.addWidget(QLabel('Double-click a destination to change it. Loose files only · Dates use last modification · Duplicate copies are never deleted'))
         bottom = bar()
         button(bottom, 'Select all', lambda: self.select(True))
         button(bottom, 'Clear', lambda: self.select(False))
@@ -153,6 +157,8 @@ class Strata(QWidget):
                 if col == 0 and not row['reason']:
                     item.setCheckState(Qt.CheckState.Unchecked if note else Qt.CheckState.Checked)
                 self.table.setItem(i, col, item)
+            if row['reason']:
+                self.table.item(i, 2).setFlags(self.table.item(i, 2).flags() & ~Qt.ItemFlag.ItemIsEditable)
         self.table.blockSignals(False)
         self.total()
 
@@ -163,6 +169,34 @@ class Strata(QWidget):
                 self.table.item(i, 0).setCheckState(Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
         self.table.blockSignals(False)
         self.total()
+
+    def changed(self, item):
+        if item.column() == 2 and 0 <= item.row() < len(self.rows):
+            row = self.rows[item.row()]
+            row['target'] = item.text()
+            row['reason'] = self.destination_error(row)
+            self.table.blockSignals(True)
+            self.table.item(item.row(), 3).setText(row['reason'] or ('Duplicate' if row['duplicate'] else ''))
+            self.table.blockSignals(False)
+        self.total()
+
+    def edit_destination(self, row, column):
+        if column == 2 and self.table.item(row, 2).flags() & Qt.ItemFlag.ItemIsEditable:
+            self.table.editItem(self.table.item(row, 2))
+
+    def destination_error(self, row):
+        from organize import direct
+        try:
+            target = direct(self.root, row['target'])
+            if target == self.root or not target.is_relative_to(self.root):
+                return 'Choose a folder inside this selection'
+            if target.exists() or not row['target'].strip():
+                return 'Name taken or empty'
+            if '..' in Path(row['target']).parts or '\\' in row['target']:
+                return 'Unsafe destination'
+            return ''
+        except (ValueError, OSError, RuntimeError):
+            return 'Unsafe destination'
 
     def total(self):
         self.selected = [(None, row) for i, row in enumerate(self.rows) if not row['reason']
@@ -187,6 +221,32 @@ class Strata(QWidget):
         QMessageBox.information(self, 'Strata', f'{len(entries)-len(errors)} completed · {len(errors)} skipped\n'
                                 + '\n'.join(errors[:6]))
         self.start()
+
+
+class DestinationDelegate(QStyledItemDelegate):
+    def __init__(self, destinations, parent=None):
+        super().__init__(parent)
+        self.destinations = destinations
+
+    def createEditor(self, parent, option, index):
+        editor = QComboBox(parent)
+        editor.setEditable(True)
+        editor.addItems(self.destinations)
+        editor.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        editor.setPlaceholderText('Type a folder/name inside selected folder')
+        return editor
+
+    def setEditorData(self, editor, index):
+        current = index.data() or ''
+        filename = Path(current).name
+        for folder in self.destinations:
+            choice = str(Path(folder) / filename)
+            if editor.findText(choice) < 0:
+                editor.addItem(choice)
+        editor.setCurrentText(current)
+
+    def setModelData(self, editor, model, index):
+        model.setData(index, editor.currentText().strip())
 
 
 app = QApplication(sys.argv)

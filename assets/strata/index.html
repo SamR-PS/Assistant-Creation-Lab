@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101d2a">
+  <title>Strata by Aster</title>
+  <link rel="stylesheet" href="/strata/style.css">
+  <script defer src="/strata/app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Back to Aster"><span class="mark" aria-hidden="true">✧</span><span><strong>Strata</strong><small>by Aster</small></span></a>
+      <a class="back" href="/">← Back to Aster</a>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">LOCAL FILE ORGANIZER</p>
+      <h1>A little more order.<br><em>On your computer.</em></h1>
+      <p class="lead">Choose one folder, review where each file would go, and move only the files you select. Your files stay in the folder you choose and are never uploaded to Aster.</p>
+      <div class="actions">
+        <button class="primary" id="chooseFolder" type="button">Choose a folder</button>
+        <span id="support" class="support"></span>
+      </div>
+    </section>
+
+    <section class="workbench" aria-labelledby="previewTitle">
+      <div class="work-head">
+        <div><p class="eyebrow">YOUR PREVIEW</p><h2 id="previewTitle">Review each destination</h2></div>
+        <div class="toolbar">
+          <button id="scanAgain" type="button" disabled>Scan again</button>
+          <button id="undo" type="button" disabled>Undo last batch</button>
+          <button class="primary" id="organize" type="button" disabled>Move selected</button>
+        </div>
+      </div>
+      <p id="folderLabel" class="folder-label">No folder selected yet. Strata can sort a folder you choose, such as Downloads or Desktop.</p>
+      <div class="options">
+        <label class="toggle"><input id="dates" type="checkbox"><span>Put photos and videos in month folders</span></label>
+        <label class="toggle"><input id="rename" type="checkbox"><span>Add the modified date to filenames</span></label>
+        <label class="filter">Keyword rule <input id="keyword" type="text" maxlength="80" placeholder="Optional, e.g. biology"><span>Matching files go to</span><select id="keywordGroup"><option>School</option><option>Work</option><option>Personal</option></select></label>
+      </div>
+      <div class="summary" id="summary" role="status">Choose a folder to make a preview.</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th class="check-col"><input id="selectAll" type="checkbox" aria-label="Select all files" disabled></th><th>File</th><th>Size</th><th>Proposed destination</th><th>Review</th></tr></thead>
+          <tbody id="rows"><tr><td colspan="5" class="empty">Nothing to show yet.</td></tr></tbody>
+        </table>
+      </div>
+      <p class="footnote">Moving is available in Chrome or Edge on a desktop computer. This page needs your permission for the folder you pick. It does not scan other folders. Conflicts are skipped, and files already in the destination are never overwritten.</p>
+    </section>
+
+    <section class="how">
+      <article><span>01</span><h3>Pick one folder</h3><p>Your browser asks you to choose it and grant access. Strata only reads files directly inside that folder.</p></article>
+      <article><span>02</span><h3>Review the plan</h3><p>Change any destination from its menu, uncheck files to leave them alone, and scan again after changing the rules.</p></article>
+      <article><span>03</span><h3>Confirm the move</h3><p>Strata creates category folders inside your chosen folder. Undo works for the most recent batch while this page stays open.</p></article>
+    </section>
+    <footer><span>Strata by Aster</span><a href="/">Aster home</a></footer>
+  </main>
+</body>
+</html>

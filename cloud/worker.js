@@ -138,7 +138,8 @@ async function handle(req,env,ctx) {
     return redirect(session.admin&&!session.temporary?'/account?view=aegis':'/account');
   }
   const lifeStaxPage = path==='/lifestax' || path==='/lifestax/';
-  const page = (lifeStaxPage || ['/', '/dashboard','/daymark.html','/account'].includes(path)) && !write;
+  const strataPage = path==='/strata' || path==='/strata/';
+  const page = (lifeStaxPage || strataPage || ['/', '/dashboard','/daymark.html','/account'].includes(path)) && !write;
   if (!session) {
     if (page) return redirect('/login');
     fail(401,'Please sign in.');
@@ -409,7 +410,8 @@ async function handle(req,env,ctx) {
   if (page) {
     if (path==='/daymark.html') return redirect('/dashboard');
     if (path==='/lifestax/') return redirect('/lifestax'+url.search);
-    const file = lifeStaxPage ? '/lifestax/index.html' : path==='/' ? '/index.html' : '/dashboard.html';
+    if (path==='/strata/') return redirect('/strata'+url.search);
+    const file = lifeStaxPage ? '/lifestax/index.html' : strataPage ? '/strata/index.html' : path==='/' ? '/index.html' : '/dashboard.html';
     const response = new Response((await asset(file)).body,
       {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
     if (session.remembered && session.expires-now<29*day) {
@@ -419,6 +421,7 @@ async function handle(req,env,ctx) {
     return response;
   }
   if (!write && /^\/lifestax\/[a-z0-9-]+\.(css|js|webp)$/.test(path)) return asset(path);
+  if (!write && /^\/strata\/[a-z0-9-]+\.(css|js)$/.test(path)) return asset(path);
   if (!write && ['/service-worker.js','/manifest.webmanifest','/static/style.css','/static/planner.png','/static/app.js','/static/records.js','/static/notifications.js','/static/recurrence.js','/static/aster-icon.png','/static/aster-icon-192.png','/static/aster-touch-icon.png','/js/widgets.js','/static/assistant.js','/static/social.js','/static/calendar.js','/static/theme.js','/static/background.js','/schedule.js'].includes(path)) {
     const response=await asset(path);
     const headers=new Headers(response.headers);
