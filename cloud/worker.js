@@ -284,7 +284,7 @@ async function handle(req,env,ctx) {
     }
     return response;
   }
-  if (!write && ['/service-worker.js','/manifest.webmanifest','/static/style.css','/static/planner.png','/static/app.js','/static/records.js','/static/notifications.js','/static/aster-icon.png','/js/widgets.js','/static/assistant.js','/static/social.js','/static/calendar.js','/static/theme.js','/static/background.js','/schedule.js'].includes(path)) return asset(path);
+  if (!write && ['/service-worker.js','/manifest.webmanifest','/static/style.css','/static/planner.png','/static/app.js','/static/records.js','/static/notifications.js','/static/aster-icon.png','/static/aster-icon-192.png','/static/aster-touch-icon.png','/js/widgets.js','/static/assistant.js','/static/social.js','/static/calendar.js','/static/theme.js','/static/background.js','/schedule.js'].includes(path)) return asset(path);
   return planner({url,method:req.method,data,id,admin,query,fail,json});
 }
 
