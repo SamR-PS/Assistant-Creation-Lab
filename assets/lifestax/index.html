@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f9fc">
+  <title>LifeStax · Financial Life Simulator</title>
+  <link rel="stylesheet" href="/lifestax/style.css">
+  <script defer src="/lifestax/simulation.js"></script>
+  <script defer src="/lifestax/computer-rival.js"></script>
+  <script defer src="/lifestax/investing-lab.js"></script>
+  <script defer src="/lifestax/investing-view.js"></script>
+  <script defer src="/lifestax/my-life.js"></script>
+  <script defer src="/lifestax/my-life-view.js"></script>
+  <script defer src="/lifestax/first90.js"></script>
+  <script defer src="/lifestax/apartment.js"></script>
+  <script defer src="/lifestax/job-story.js"></script>
+  <script defer src="/lifestax/tutorial.js"></script>
+  <script defer src="/lifestax/glossary.js"></script>
+  <script defer src="/lifestax/app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div><strong>Life<span>Stax</span></strong><small>LIFE SIMULATOR</small></div>
+      </div>
+      <div class="side-label">PLAY</div>
+      <nav class="nav" aria-label="Game views">
+        <button type="button" data-view="dashboard" aria-current="page"><span class="ico" data-icon="grid"></span>Dashboard</button>
+        <button type="button" data-view="finances"><span class="ico" data-icon="wallet"></span>Finances</button>
+        <button type="button" data-view="savings"><span class="ico" data-icon="piggy"></span>Savings</button>
+        <button type="button" data-view="investing"><span class="ico" data-icon="chart"></span>Investing</button>
+        <button type="button" data-view="credit"><span class="ico" data-icon="debt"></span>Credit</button>
+        <button type="button" data-view="timeline"><span class="ico" data-icon="timeline"></span>Life timeline</button>
+        <button type="button" class="planner-nav" data-view="myLife"><span class="ico" data-icon="school"></span>Plan My Life</button>
+      </nav>
+      <div class="side-bottom">
+        <button type="button" class="side-action tutorial-side" data-tutorial-open aria-haspopup="dialog"><span class="ico" data-icon="school"></span>Tutorial &amp; help</button>
+        <div class="simulation-label"><span></span> Simulated data</div>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div class="breadcrumb"><span class="ico" data-icon="grid"></span><span>My life</span><span class="slash">/</span><strong id="crumb">Dashboard</strong></div>
+        <div class="topbar-actions">
+          <button type="button" class="save tutorial-mobile" data-tutorial-open aria-haspopup="dialog">Help</button>
+          <button type="button" class="save" id="open-glossary" data-view="glossary">Glossary</button>
+          <details id="game-menu" class="game-menu">
+            <summary class="save">Game menu</summary>
+            <div class="game-menu-panel">
+              <p>Your progress is saved automatically in this browser.</p>
+              <button class="side-action" id="save" type="button"><span class="ico" data-icon="save"></span>Save checkpoint</button>
+              <button class="side-action" id="load" type="button"><span class="ico" data-icon="folder"></span>Load checkpoint</button>
+              <button class="side-action" id="new" type="button"><span class="ico" data-icon="reset"></span>New game</button>
+            </div>
+          </details>
+        </div>
+      </header>
+      <div class="content">
+        <div id="view"></div>
+        <div id="notice" role="status" aria-live="polite" hidden></div>
+      </div>
+    </main>
+  </div>
+  <dialog id="tutorial" class="tutorial" aria-labelledby="tutorial-title">
+    <div class="tutorial-heading"><h2 id="tutorial-title" tabindex="-1">Tutorial &amp; help</h2><button type="button" class="save" id="close-tutorial">Close</button></div>
+    <label for="tutorial-search">What do you need help with?</label>
+    <input type="search" id="tutorial-search" placeholder="Try bills, savings, or how to play" maxlength="100">
+    <div id="tutorial-topics"></div>
+    <button type="button" class="text-button" id="tutorial-glossary">Look up a term in the glossary</button>
+  </dialog>
+  <dialog id="player-goal-dialog" aria-labelledby="player-goal-title">
+    <h2 id="player-goal-title">Choose a money goal</h2>
+    <form id="personal-goal">
+      <label class="lesson-label" for="player-goal-kind">What do you want to work toward?</label>
+      <select class="lesson-select" id="player-goal-kind" name="kind"></select>
+      <label class="lesson-label" for="player-goal-amount">Target ($)</label>
+      <input id="player-goal-amount" name="amount" type="number" inputmode="numeric" min="1" max="1000000" step="1" required>
+      <p class="model-note" id="player-goal-hint"></p>
+      <div class="dialog-actions">
+        <button class="text-button" type="button" id="clear-player-goal">Remove goal</button>
+        <button class="save" type="button" id="close-player-goal">Cancel</button>
+        <button class="primary" type="submit">Save goal</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2><p id="confirm-text"></p>
+      <div class="dialog-actions"><button value="cancel" class="save">Cancel</button><button value="proceed" class="primary" id="confirm-action">Continue</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

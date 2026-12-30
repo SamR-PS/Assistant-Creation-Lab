@@ -103,7 +103,8 @@ async function handle(req,env,ctx) {
     await ensureRecovery(query);
     return recovery({path,env,ctx,session,query,data,fail,json,req});
   }
-  const page = ['/', '/dashboard','/daymark.html','/account'].includes(path) && !write;
+  const lifeStaxPage = path==='/lifestax' || path==='/lifestax/';
+  const page = (lifeStaxPage || ['/', '/dashboard','/daymark.html','/account'].includes(path)) && !write;
   if (!session) {
     if (page) return redirect('/login');
     fail(401,'Please sign in.');
@@ -276,7 +277,9 @@ async function handle(req,env,ctx) {
   }
   if (page) {
     if (path==='/daymark.html') return redirect('/dashboard');
-    const response = new Response((await asset(path==='/'?'/index.html':'/dashboard.html')).body,
+    if (path==='/lifestax/') return redirect('/lifestax'+url.search);
+    const file = lifeStaxPage ? '/lifestax/index.html' : path==='/' ? '/index.html' : '/dashboard.html';
+    const response = new Response((await asset(file)).body,
       {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
     if (session.remembered && session.expires-now<29*day) {
       await query('UPDATE sessions SET expires=? WHERE token=?',now+30*day,token).run();
@@ -284,6 +287,7 @@ async function handle(req,env,ctx) {
     }
     return response;
   }
+  if (!write && /^\/lifestax\/[a-z0-9-]+\.(css|js|webp)$/.test(path)) return asset(path);
   if (!write && ['/service-worker.js','/manifest.webmanifest','/static/style.css','/static/planner.png','/static/app.js','/static/records.js','/static/notifications.js','/static/aster-icon.png','/static/aster-icon-192.png','/static/aster-touch-icon.png','/js/widgets.js','/static/assistant.js','/static/social.js','/static/calendar.js','/static/theme.js','/static/background.js','/schedule.js'].includes(path)) {
     const response=await asset(path);
     const headers=new Headers(response.headers);
@@ -306,7 +310,8 @@ export default {
     const response = new Response(result.body,result);
     response.headers.set('Referrer-Policy','no-referrer');
     response.headers.set('Cache-Control','private, no-store');
-    response.headers.set('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'");
+    const lifeStaxImages = new URL(req.url).pathname==='/lifestax' ? "; img-src 'self' data:" : '';
+    response.headers.set('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"+lifeStaxImages);
     response.headers.set('X-Content-Type-Options','nosniff');
     return response;
   }
