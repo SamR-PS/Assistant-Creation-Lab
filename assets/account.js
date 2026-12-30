@@ -7,7 +7,10 @@ async function api(path, data) {
   if (user) headers['X-Workspace']=String(user.id);
   const response = await fetch('/'+path,{method:data?'POST':'GET',headers,body:JSON.stringify(data)});
   const result = await response.json();
-  if (result.next) location.replace(result.next);
+  if (result.next) {
+    const resume=path==='login'&&result.next==='/'&&new URLSearchParams(location.search).get('view')==='aegis';
+    location.replace(resume?'/aegis':result.next);
+  }
   if (!response.ok) {
     if (response.status===401 && path!=='login') location.replace('/login');
     throw Error(result.error);
@@ -121,7 +124,7 @@ if (el('#logout')) run(async()=>{
   el('#email').hidden=!user.mailReady;
   el('#verify').hidden=!user.mailReady||!user.email||!!user.verified;
   if (user.admin) {
-    const dedicated=location.pathname==='/aegis';
+    const dedicated=location.pathname==='/aegis'||new URLSearchParams(location.search).get('view')==='aegis';
     el('#operations').hidden=dedicated;
     if(dedicated){
       document.title='Aegis · Security operations';

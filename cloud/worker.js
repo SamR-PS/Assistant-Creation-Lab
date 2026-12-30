@@ -133,6 +133,10 @@ async function handle(req,env,ctx) {
     await ensureRecovery(query);
     return recovery({path,env,ctx,session,query,data,fail,json,req});
   }
+  if(!write&&['/aegis','/aegis/','/aegis.html'].includes(path.toLowerCase())){
+    if(!session)return redirect('/login?view=aegis');
+    return redirect(session.admin&&!session.temporary?'/account?view=aegis':'/account');
+  }
   const lifeStaxPage = path==='/lifestax' || path==='/lifestax/';
   const page = (lifeStaxPage || ['/', '/dashboard','/daymark.html','/account'].includes(path)) && !write;
   if (!session) {
@@ -166,10 +170,6 @@ async function handle(req,env,ctx) {
   if (temporary) {
     if (page) return redirect('/account');
     fail(403,'Change your temporary password first.');
-  }
-  if(path==='/aegis'&&!write){
-    if(!admin)fail(403,'Owner only.');
-    return asset('/account.html');
   }
   if(path==='/aegis/access'){
     if(!admin||req.method!=='POST')fail(403,'Owner only.');
