@@ -4,6 +4,7 @@ import {ready,address,ensureRecovery,recovery} from './recovery.js';
 import schema from './migrations/0001.sql';
 import {hash, hex, passwordDigest, random} from './security.mjs';
 import {planner} from './planner.js';
+import {pushApi,deliverScheduled} from './push.js';
 
 const day = 86400000;
 const json = Response.json.bind(Response);
@@ -135,6 +136,8 @@ async function handle(req,env,ctx) {
     if (page) return redirect('/account');
     fail(403,'Change your temporary password first.');
   }
+  const pushResponse=await pushApi({path,method:req.method,data,id,query,env,requestUrl:url});
+  if(pushResponse)return pushResponse;
   if (path==='/devices') {
     if (!write) return json((await query('SELECT rowid AS device,created,remembered,token=? AS current FROM sessions WHERE user_id=? AND expires>?',token,id,now).all()).results);
     await query('DELETE FROM sessions WHERE rowid=? AND user_id=? AND token<>?',data.device,id,token).run();
@@ -281,11 +284,14 @@ async function handle(req,env,ctx) {
     }
     return response;
   }
-  if (!write && ['/service-worker.js','/static/style.css','/static/planner.png','/static/app.js','/static/records.js','/static/notifications.js','/static/aster-icon.png','/js/widgets.js','/static/assistant.js','/static/social.js','/static/calendar.js','/static/theme.js','/static/background.js','/schedule.js'].includes(path)) return asset(path);
+  if (!write && ['/service-worker.js','/manifest.webmanifest','/static/style.css','/static/planner.png','/static/app.js','/static/records.js','/static/notifications.js','/static/aster-icon.png','/js/widgets.js','/static/assistant.js','/static/social.js','/static/calendar.js','/static/theme.js','/static/background.js','/schedule.js'].includes(path)) return asset(path);
   return planner({url,method:req.method,data,id,admin,query,fail,json});
 }
 
 export default {
+  async scheduled(event,env,ctx) {
+    ctx.waitUntil(deliverScheduled(event,env));
+  },
   async fetch(req,env,ctx) {
     let result;
     try { result = await handle(req,env,ctx); }

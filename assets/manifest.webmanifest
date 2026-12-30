@@ -1,0 +1,12 @@
+{
+  "name": "Daymark by Aster",
+  "short_name": "Daymark",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c101b",
+  "theme_color": "#0c101b",
+  "icons": [
+    {"src": "/static/aster-icon.png", "sizes": "128x128", "type": "image/png", "purpose": "any"}
+  ]
+}

@@ -14,6 +14,15 @@
   let toastTimer;
   let sent = read(firedKey,[]);
   let notificationRegistration=null;
+  let pushSubscription=null;
+  const request=(url,options={})=>window.daymarkRequest?window.daymarkRequest(url,options):fetch(url,options);
+  const jsonRequest=(url,method='GET',body)=>request(url,{method,headers:body?{'Content-Type':'application/json'}:{},...(body?{body:JSON.stringify(body)}:{})});
+  const timezone=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';}catch{return 'UTC';}};
+  const base64Bytes=value=>{
+    const normalized=value.replace(/-/g,'+').replace(/_/g,'/');
+    const raw=atob(normalized+'='.repeat((4-normalized.length%4)%4));
+    return Uint8Array.from(raw,char=>char.charCodeAt(0));
+  };
 
   async function registerNotifications(){
     if(!('serviceWorker' in navigator))return null;
@@ -22,6 +31,57 @@
       await navigator.serviceWorker.ready;
       return notificationRegistration;
     }catch{return null;}
+  }
+
+  async function syncPushSubscription(subscription=pushSubscription){
+    if(!subscription)return;
+    const response=await jsonRequest('/push/subscribe','POST',{subscription:subscription.toJSON(),preferences,timezone:timezone()});
+    if(!response.ok){const result=await response.json().catch(()=>({}));throw Error(result.error||'Could not save this device subscription.');}
+    pushSubscription=subscription;
+  }
+
+  function updatePushControls(message){
+    const supported='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+    const status=$('#phonePushStatus');
+    if(message)status.textContent=message;
+    else if(pushSubscription)status.textContent='Phone push is enabled for this device.';
+    else if(!supported)status.textContent='Phone push is unavailable in this browser. On iPhone or iPad, install Daymark from Safari using Share → Add to Home Screen, then open it there.';
+    else status.textContent='Phone push is off for this device.';
+    $('#enablePhonePush').hidden=!!pushSubscription;
+    $('#enablePhonePush').disabled=!supported;
+    $('#testPhonePush').disabled=!pushSubscription;
+    $('#disablePhonePush').hidden=!pushSubscription;
+  }
+
+  async function loadPushSubscription(){
+    if(!('PushManager' in window)||!('serviceWorker' in navigator)){updatePushControls();return;}
+    const registration=await registerNotifications();
+    if(!registration){updatePushControls('Could not start the notification service worker.');return;}
+    pushSubscription=await registration.pushManager.getSubscription();
+    if(pushSubscription){
+      try{await syncPushSubscription(pushSubscription);}
+      catch(error){updatePushControls(error.message);return;}
+    }
+    updatePushControls();
+  }
+
+  async function enablePhonePush(){
+    if(!('PushManager' in window)||!('serviceWorker' in navigator)||!('Notification' in window))return updatePushControls();
+    if(!window.isSecureContext){updatePushControls('Phone push requires a secure HTTPS connection.');return;}
+    try{
+      const registration=await registerNotifications();
+      if(!registration)throw Error('Could not start the notification service worker.');
+      if(Notification.permission!=='granted'){
+        const permission=await Notification.requestPermission();
+        if(permission!=='granted')throw Error('Allow notifications in your device or browser settings, then try again.');
+      }
+      const keyResponse=await jsonRequest('/push/key');
+      const keyData=await keyResponse.json().catch(()=>({}));
+      if(!keyResponse.ok)throw Error(keyData.error||'Phone push is not configured on the server yet.');
+      const subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64Bytes(keyData.publicKey)});
+      await syncPushSubscription(subscription);
+      updatePushControls('Phone push is enabled. Scheduled reminders can arrive when Daymark is closed.');
+    }catch(error){updatePushControls(error.message||'Phone push could not be enabled.');}
   }
 
   function saveSent(key) {
@@ -111,6 +171,7 @@
     else line.textContent='Allow notifications in the prompt to receive browser alerts.';
     $('#enableBrowserNotifications').disabled=!('Notification' in window)||Notification.permission==='granted';
     $('#testBrowserNotifications').disabled=!('Notification' in window)||Notification.permission!=='granted';
+    updatePushControls();
   }
   $('#reminderSettings').onclick=()=>{ fill(); dialog.showModal(); };
   $('#closeReminders').onclick=()=>dialog.close();
@@ -126,12 +187,27 @@
     if(!notificationRegistration)await registerNotifications();
     say('Daymark test notification','Browser notifications are working on this device.','daymark-test-'+Date.now());
   };
+  $('#enablePhonePush').onclick=enablePhonePush;
+  $('#testPhonePush').onclick=async()=>{
+    const response=await jsonRequest('/push/test','POST',{}),result=await response.json().catch(()=>({}));
+    updatePushControls(response.ok?'A test notification was sent to this device.':result.error||'Could not send the test notification.');
+  };
+  $('#disablePhonePush').onclick=async()=>{
+    if(!pushSubscription)return;
+    try{
+      const endpoint=pushSubscription.endpoint;
+      await pushSubscription.unsubscribe();
+      await jsonRequest('/push/unsubscribe','POST',{endpoint});
+      pushSubscription=null;updatePushControls('Phone push is off for this device.');
+    }catch{updatePushControls('Could not turn off phone push.');}
+  };
   form.onsubmit=event=>{
     event.preventDefault();
     const values=new FormData(form);
     preferences={workday:values.has('workday'),due:values.has('due'),followups:values.has('followups'),meetings:values.has('meetings'),daily:values.has('daily'),
       meetingLead:Number(values.get('meetingLead')),checkinTime:String(values.get('checkinTime'))};
     try { localStorage.setItem(storageKey,JSON.stringify(preferences)); } catch {}
+    if(pushSubscription)syncPushSubscription().catch(error=>updatePushControls(error.message));
     dialog.close();
     check();
   };
@@ -141,6 +217,7 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden) check();});
   fill();
   registerNotifications();
+  loadPushSubscription();
   reloadRecords();
   setInterval(check,30000);
 })();

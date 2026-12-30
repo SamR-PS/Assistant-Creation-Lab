@@ -2,6 +2,10 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c101b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daymark">
+<link rel="manifest" href="/manifest.webmanifest">
 <title>Daymark — Personal Assistant</title>
 <link rel="stylesheet" href="/static/style.css">
 <canvas id="daymarkBackdrop" aria-hidden="true"></canvas>
@@ -166,9 +170,10 @@
 <label>Minutes before a meeting or event<input name="meetingLead" type="number" min="0" max="1440" step="5" required></label>
 <label><input type="checkbox" name="daily"> Daily check-in reminder</label>
 <label>Daily check-in time<input name="checkinTime" type="time" required></label>
-<p class="reminder-help">Browser notifications need permission. Daymark must stay open to check reminder times; closing it pauses reminders.</p>
+<p class="reminder-help">Browser alerts run while Daymark is open. Enable phone push to receive scheduled reminders when it is closed. On iPhone or iPad, add Daymark to your Home Screen first.</p>
 <p id="notificationPermission" role="status"></p>
-<div class="controls"><button type="button" id="enableBrowserNotifications">Enable browser notifications</button><button type="button" id="testBrowserNotifications" disabled>Send test</button><button class="primary">Save reminders</button></div>
+<p id="phonePushStatus" role="status"></p>
+<div class="controls"><button type="button" id="enableBrowserNotifications">Enable browser notifications</button><button type="button" id="testBrowserNotifications" disabled>Send test</button><button type="button" id="enablePhonePush">Enable phone push</button><button type="button" id="testPhonePush" disabled>Test phone push</button><button type="button" id="disablePhonePush" hidden>Turn off phone push</button><button class="primary">Save reminders</button></div>
 </form></dialog>
 <div id="reminderToast" role="status" aria-live="polite" hidden><div><strong></strong><span></span></div><button type="button" aria-label="Dismiss reminder">×</button></div>
 <dialog id="daymarkTour" class="tour-dialog" aria-labelledby="tourTitle">

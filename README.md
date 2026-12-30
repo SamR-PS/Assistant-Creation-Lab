@@ -35,3 +35,10 @@ the owner can use Reset password beside a regular user's name.
 
 Forgot password requires the username and verified address. Reset links expire
 after 15 minutes, work once and revoke prior sessions when used.
+
+
+### Phone push reminders
+
+Daymark can send opted-in push reminders to each person's phone or browser while Daymark is closed. Generate a fresh VAPID key pair in a trusted terminal with `node cloud/generate-push-keys.mjs`. In Cloudflare Workers & Pages → assistant-creation-lab → Settings → Variables and Secrets, add the production secret `PUSH_VAPID_KEYPAIR` and paste the script's one-line JSON output into its value. Keep that output private and do not commit it. The Worker creates its push tables in D1 automatically and the cron checks schedules once per minute. Users enable Phone push in Daymark's Reminders dialog on each device. On iPhone/iPad, install Daymark from Safari with Share → Add to Home Screen, then open the installed app and allow notifications. Users can turn push off from that same dialog.
+
+The production Worker needs the secret above; a successful asset deployment alone does not enable push delivery.
