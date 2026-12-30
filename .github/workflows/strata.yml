@@ -1,0 +1,29 @@
+name: Strata desktop
+on:
+  workflow_dispatch:
+  push:
+    paths: ['strata/**', '.github/workflows/strata.yml']
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r strata/requirements.txt pyinstaller
+      - run: python -m PyInstaller --windowed --name Strata --noconfirm strata/main.py
+      - if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent dist/Strata.app Strata.zip
+      - if: runner.os == 'Windows'
+        run: Compress-Archive -Path dist/Strata -DestinationPath Strata.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Strata-${{ matrix.os }}
+          path: Strata.zip
