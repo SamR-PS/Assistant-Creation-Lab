@@ -175,6 +175,17 @@ label input:not([type=checkbox]),label select{padding:5px}
 }
 
 [hidden]{display:none!important}
+.quick-task{margin:18px 0 24px;padding:18px 20px;border:1px solid #dce8e5;border-radius:18px;background:linear-gradient(135deg,#ffffffd9,#f2faf8d9);box-shadow:0 8px 28px #183b3210;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.quick-task h2{margin:0;font-size:19px}.quick-task .line{align-items:flex-start}.quick-task .subtle{margin:5px 0 0;color:var(--muted);font-size:12px}
+#quickTaskForm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px 13px;margin-top:14px}
+#quickTaskForm label{display:grid;gap:5px;min-width:0;color:var(--muted);font-size:12px}
+#quickTaskForm input,#quickTaskForm select{width:100%;min-width:0;min-height:40px}
+#quickTaskForm .quick-task-actions{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:2px}
+#quickTaskForm .quick-task-actions small{color:var(--muted);font-size:11px}
+#quickTaskMessage{grid-column:1/-1;min-height:16px;margin:0;color:var(--muted);font-size:12px}
+html[data-theme=dark] .quick-task{background:linear-gradient(135deg,#122932e8,#12251fe8);border-color:#b7e9dc30}
+@media(max-width:760px){#quickTaskForm{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.quick-task{padding:14px;border-radius:15px}#quickTaskForm{grid-template-columns:minmax(0,1fr);gap:9px}#quickTaskForm .quick-task-actions{align-items:flex-start;flex-direction:column}#quickTaskForm .quick-task-actions button{width:100%}}
 #records,#briefing{margin:22px 0;scroll-margin:20px}
 #calendar,#assistant,#content-calendar{margin:22px 0;scroll-margin:20px}
 .widget-board{margin:22px 0}

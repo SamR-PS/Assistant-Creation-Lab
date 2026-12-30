@@ -21,6 +21,7 @@ const sectionDescriptions={
   workload:['Daily workload','Shows the estimated minutes planned for the selected day and how much is complete.'],
   deadlines:['Upcoming deadlines','Lists the next open target dates and official due dates.'],
   tracker:['Task tracker','Add, edit, complete, filter, and delete tasks. Each task can include a project, estimated time, work day, target date, official due date, and dependencies.'],
+  quicktask:['Quick task','Enter a task name, estimate, planned work day, target completion and official due date. Assigned date is set to today. The task is saved to your account and appears in the calendar and tracker.'],
   records:['Records','Store meetings, events, milestones, action items, submissions, reviews, and follow-up dates. Events can be standalone or linked to tasks.'],
   worklog:['Work log','A dated update about work completed, decisions, results, progress, blockers, and next steps. Confirm an update to include it in the weekly briefing.'],
   briefing:['Weekly supervisor briefing','Builds an editable weekly summary from confirmed work logs. Save it for later; it does not send anything.'],
@@ -84,7 +85,27 @@ async function save(t,id) {
   selected=t.planned;
   $('#filter').value='';
   render();
+  window.dispatchEvent(new Event('tasksChanged'));
 }
+const quickForm=$('#quickTaskForm');
+function setQuickDates(){for(const name of ['planned','target','due']){const field=quickForm?.elements.namedItem(name);if(field&&!field.value)field.value=today;}}
+setQuickDates();
+quickForm?.elements.namedItem('minutes')?.addEventListener('change',event=>{$('#quickCustomWrap').hidden=event.target.value!=='180';});
+quickForm?.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const data=Object.fromEntries(new FormData(quickForm));
+  const minutes=Number(data.minutes==='180'?data.customMinutes:data.minutes);
+  const task={name:data.name.trim(),project:data.project.trim(),minutes,assigned:today,
+    planned:data.planned,target:data.target,due:data.due,status:'Not started',start_time:'',dependencies:[]};
+  const status=$('#quickTaskMessage');
+  if(!task.name||!Number.isInteger(task.minutes)||task.minutes<1||task.minutes>1440||(data.minutes==='180'&&task.minutes<=120)||task.planned<task.assigned||task.target<task.planned||task.due<task.target){
+    status.textContent='Check the task name, estimate, and date order: planned work day, target completion, then official due date.';return;
+  }
+  const button=quickForm.querySelector('[type=submit]');button.disabled=true;status.textContent='Saving task…';
+  try{await save(task);quickForm.reset();quickForm.elements.minutes.value='40';$('#quickCustomWrap').hidden=true;setQuickDates();status.textContent='Task saved. It is now in your schedule and task tracker.';}
+  catch(error){status.textContent=error.message||'Could not save the task.';}
+  finally{button.disabled=false;}
+});
 form.onsubmit = async event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(form));
