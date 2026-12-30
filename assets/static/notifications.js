@@ -13,6 +13,16 @@
   let records = [];
   let toastTimer;
   let sent = read(firedKey,[]);
+  let notificationRegistration=null;
+
+  async function registerNotifications(){
+    if(!('serviceWorker' in navigator))return null;
+    try{
+      notificationRegistration=await navigator.serviceWorker.register('/service-worker.js',{scope:'/'});
+      await navigator.serviceWorker.ready;
+      return notificationRegistration;
+    }catch{return null;}
+  }
 
   function saveSent(key) {
     if (sent.includes(key)) return false;
@@ -24,7 +34,7 @@
   function dateKey(date) {
     return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
   }
-  function say(title,message,tag) {
+  async function say(title,message,tag) {
     const toast = $('#reminderToast');
     toast.querySelector('strong').textContent = title;
     toast.querySelector('span').textContent = message;
@@ -33,8 +43,13 @@
     toastTimer = setTimeout(()=>toast.hidden=true,18000);
     if ('Notification' in window && Notification.permission==='granted') {
       try {
-        const notification = new Notification(title,{body:message,tag,icon:'/static/aster-icon.png'});
-        notification.onclick = () => { window.focus(); notification.close(); };
+        const options={body:message,tag,icon:'/static/aster-icon.png',badge:'/static/aster-icon.png'};
+        if(notificationRegistration?.showNotification){
+          await notificationRegistration.showNotification(title,options);
+        }else{
+          const notification=new Notification(title,options);
+          notification.onclick=()=>{window.focus();notification.close();};
+        }
       } catch {}
     }
   }
@@ -93,14 +108,21 @@
     else if (Notification.permission==='denied') line.textContent='Notifications are blocked in browser settings. Allow them there to receive browser alerts.';
     else line.textContent='Allow notifications in the prompt to receive browser alerts.';
     $('#enableBrowserNotifications').disabled=!('Notification' in window)||Notification.permission==='granted';
+    $('#testBrowserNotifications').disabled=!('Notification' in window)||Notification.permission!=='granted';
   }
   $('#reminderSettings').onclick=()=>{ fill(); dialog.showModal(); };
   $('#closeReminders').onclick=()=>dialog.close();
   $('#enableBrowserNotifications').onclick=async()=>{
     if (!('Notification' in window)) return fill();
     try { await Notification.requestPermission(); } catch {}
+    if(Notification.permission==='granted')await registerNotifications();
     fill();
     if (Notification.permission==='granted') say('Notifications enabled','Daymark can show browser alerts on this device.','notifications-enabled');
+  };
+  $('#testBrowserNotifications').onclick=async()=>{
+    if(!('Notification' in window)||Notification.permission!=='granted')return fill();
+    if(!notificationRegistration)await registerNotifications();
+    say('Daymark test notification','Browser notifications are working on this device.','daymark-test-'+Date.now());
   };
   form.onsubmit=event=>{
     event.preventDefault();
@@ -116,6 +138,7 @@
   window.addEventListener('tasksChanged',check);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden) check();});
   fill();
+  registerNotifications();
   reloadRecords();
   setInterval(check,30000);
 })();
