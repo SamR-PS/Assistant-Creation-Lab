@@ -84,8 +84,12 @@
   }
   function eventButton(event,key){
     const button=document.createElement('button');
-    button.className='calendar-item'+(event.type==='record'?' record':'')+(event.type==='content'?' content':'')+
+    const recordType=event.type==='record'?(event.record?.kind||'record').toLowerCase().replace(/\s+/g,'-'):'';
+    button.className='calendar-item'+(event.type==='task'&&event.kind==='planned'?' work':'')+
+      (event.type==='record'?' record '+recordType:'')+(event.type==='content'?' content':'')+
       (event.kind==='deadline'?' deadline':'')+(event.kind==='Meeting'?' meeting':'');
+    if(event.type==='record'&&['Meeting','Event'].includes(event.record?.kind))button.classList.add('meeting');
+    if(event.kind==='follow-up')button.classList.add('follow-up');
     button.type='button';
     button.title=(event.time?event.time+' · ':'')+event.label;
     if(event.type==='task'&&(event.task.dependencies||[]).some(id=>(window.daymarkTasks||[]).some(item=>item.id===id&&item.status!=='Completed'))){
@@ -114,7 +118,7 @@
     const annual=view==='year', first=annual?0:quarter*3;
     heading.textContent=annual?String(year):'Q'+(quarter+1)+' · '+year;
     hints.replaceChildren();
-    addHint('Blue dots show planned activity. Orange dots show targets or deadlines. Select a month or day to open it.');
+    addHint('Blue dots show planned work; orange dots show targets or deadlines. In day, week, and month views, colors match the key above the calendar. Select a month or day to open it.');
     for(let month=first;month<first+(annual?12:3);month++){
       const start=new Date(year,month,1,12);
       const card=document.createElement('div');

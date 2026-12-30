@@ -50,6 +50,19 @@ section,dialog{background:#ffffffc9;border:1px solid #ffffffdf;border-radius:22p
 .calendar-item.blocked{box-shadow:inset 3px 0 #d48442}
 .calendar-item.deadline{background:#fff0e9;color:#a84c36}
 .calendar-item.meeting{background:#f0ebff;color:#6549a1}
+.calendar-item.work{background:#eaf3ff;color:#215895}
+.calendar-item.milestone{background:#fff4d6;color:#745313}
+.calendar-item.submission{background:#e5f0ff;color:#315f9b}
+.calendar-item.outcome-review{background:#ffe9f0;color:#8a3856}
+.calendar-item.work-log{background:#edf0f4;color:#475467}
+.calendar-item.follow-up{background:#eaf8ff;color:#286482}
+.calendar-legend{display:flex;align-items:center;flex-wrap:wrap;gap:7px 14px;margin:0 0 10px;color:var(--muted);font-size:11px}
+.calendar-legend>span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.legend-swatch{display:block;width:11px;height:11px;flex:0 0 11px;border-radius:3px;background:#eaf3ff;border:1px solid #21589555}
+.legend-swatch.deadline{background:#fff0e9;border-color:#a84c3655}
+.legend-swatch.meeting{background:#f0ebff;border-color:#6549a155}
+.legend-swatch.record{background:#e8f8f3;border-color:#176b5f55}
+.legend-swatch.content{background:#f4eafa;border-color:#6f3f8655}
 .calendar-item .event-time{font-weight:700;margin-right:4px}
 .calendar-grid[data-view=day]{grid-template-columns:minmax(0,1fr)}
 .calendar-grid[data-view=day] .calendar-day{min-height:290px}
@@ -386,6 +399,13 @@ html[data-theme=dark] .calendar-item.record{background:#153b36;color:#a6e5d4}
 html[data-theme=dark] .calendar-item.deadline{background:#472b25;color:#ffc0a5}
 html[data-theme=dark] .calendar-item.meeting{background:#32294c;color:#d5c4ff}
 html[data-theme=dark] .calendar-item.content{background:#3b2943;color:#eacbff}
+html[data-theme=dark] .calendar-item.work{background:#173951;color:#acd9ff}
+html[data-theme=dark] .calendar-item.milestone{background:#463b21;color:#ffe39b}
+html[data-theme=dark] .calendar-item.submission{background:#1d3651;color:#b7d8ff}
+html[data-theme=dark] .calendar-item.outcome-review{background:#472836;color:#ffc1d4}
+html[data-theme=dark] .calendar-item.work-log{background:#26313c;color:#d1dce7}
+html[data-theme=dark] .calendar-item.follow-up{background:#183748;color:#a9e3fa}
+html[data-theme=dark] .calendar-legend{color:#b4c3cc}
 html[data-theme=dark] .calendar-day.drop-target{background:#123b36}
 html[data-theme=dark] td,html[data-theme=dark] #daily>div+div,html[data-theme=dark] #deadlines button+button{border-color:#ffffff18}
 html[data-theme=dark] .avatar{background:#194940;color:#a6e5d4}

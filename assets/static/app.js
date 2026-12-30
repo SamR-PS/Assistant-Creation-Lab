@@ -16,7 +16,7 @@ const icon = key => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path
 document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 
 const sectionDescriptions={
-  calendar:['Calendar','Switch between day, week, month, quarter, and year views. Tasks, events, and deadlines share the same dates.'],
+  calendar:['Calendar','Switch between day, week, month, quarter, and year views. Colors distinguish planned work, deadlines, meetings and events, records, and content. The color key sits above the calendar.'],
   daily:['Daily schedule','Choose a day to see its planned tasks. Check the box to complete a task; use the time chart beside it to see timed work and events.'],
   workload:['Daily workload','Shows the estimated minutes planned for the selected day and how much is complete.'],
   deadlines:['Upcoming deadlines','Lists the next open target dates and official due dates.'],
