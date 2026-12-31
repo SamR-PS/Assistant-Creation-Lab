@@ -75,13 +75,17 @@ button:disabled { opacity: .46; cursor: not-allowed; }
   box-shadow: 0 20px 80px #0003;
   backdrop-filter: blur(18px);
 }
+.steps { display: flex; align-items: center; gap: 18px; max-width: 650px; margin: 0 0 24px; padding: 0; list-style: none; }
+.steps li { display: flex; flex: 1; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.steps li + li::before { height: 1px; flex: 1; background: var(--line); content: ""; }
+.steps span { display: grid; width: 23px; height: 23px; flex: 0 0 23px; place-items: center; color: var(--mint); border: 1px solid rgba(85, 219, 192, .4); border-radius: 50%; font-size: 11px; font-weight: 750; }
 .work-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; }
 .work-head h2 { margin: 0; font-size: 28px; letter-spacing: -.035em; }
 .toolbar { display: flex; gap: 9px; flex-wrap: wrap; }
 .folder-label { overflow-wrap: anywhere; margin: 20px 0; color: var(--muted); }
 .target-picker {
   display: grid;
-  grid-template-columns: auto minmax(180px, 1fr) auto minmax(170px, 1.2fr) auto;
+  grid-template-columns: auto minmax(180px, 1fr) minmax(170px, 1.2fr) auto;
   align-items: center;
   gap: 10px;
   padding: 15px 0;
@@ -98,9 +102,12 @@ button:disabled { opacity: .46; cursor: not-allowed; }
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.target-picker .or { color: var(--muted); font-size: 12px; }
 .target-picker p { grid-column: 1 / -1; margin: 0 0 1px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .target-picker button { white-space: nowrap; }
+.advanced { border-bottom: 1px solid var(--line); }
+.advanced summary, .help summary { padding: 13px 0; color: #c3d0d4; cursor: pointer; font-size: 13px; font-weight: 650; }
+.advanced[open] summary { color: var(--mint); }
+.advanced .options { padding: 4px 0 14px; border: 0; }
 .options {
   display: flex;
   align-items: center;
@@ -140,6 +147,9 @@ tr:last-child td { border-bottom: 0; }
 .how span { color: var(--mint); font-weight: 800; letter-spacing: .08em; }
 .how h3 { margin: 14px 0 8px; font-size: 18px; }
 .how p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.help { margin: 0 0 28px; padding: 0 18px; border: 1px solid var(--line); border-radius: 15px; background: rgba(13, 28, 39, .65); }
+.help summary { padding: 15px 0; }
+.help p { max-width: 780px; margin: 0 0 15px; color: var(--muted); font-size: 13px; line-height: 1.65; }
 footer { display: flex; justify-content: space-between; padding: 22px 0 30px; color: var(--muted); border-top: 1px solid var(--line); font-size: 12px; }
 footer a { text-decoration: none; }
 
@@ -147,8 +157,7 @@ footer a { text-decoration: none; }
   .work-head { align-items: flex-start; flex-direction: column; }
   .toolbar { width: 100%; }
   .toolbar button { flex: 1 1 145px; }
-  .target-picker { grid-template-columns: auto minmax(150px, 1fr) auto minmax(145px, 1fr); }
-  .target-picker button { grid-column: 4; }
+  .target-picker { grid-template-columns: auto minmax(150px, 1fr) minmax(145px, 1fr) auto; }
   .target-picker p { grid-column: 1 / -1; }
   .how { grid-template-columns: 1fr 1fr; }
 }
@@ -162,7 +171,7 @@ footer a { text-decoration: none; }
   .workbench { padding: 17px; border-radius: 20px; }
   .work-head h2 { font-size: 24px; }
   .target-picker { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .target-picker label, .target-picker p, .target-picker select, .target-picker .or { grid-column: 1 / -1; }
+  .target-picker label, .target-picker p, .target-picker select { grid-column: 1 / -1; }
   .target-picker input { width: 100%; }
   .target-picker button { grid-column: 1 / -1; width: 100%; }
   .options { align-items: flex-start; flex-direction: column; }
@@ -203,6 +212,9 @@ footer a { text-decoration: none; }
   .destination { width: 100%; min-width: 0; max-width: none; }
   .empty { grid-column: 1 / -1; }
   .how { grid-template-columns: 1fr; gap: 11px; padding: 30px 0; }
+  .steps { gap: 9px; }
+  .steps li { gap: 5px; font-size: 11px; }
+  .steps li + li::before { max-width: 18px; }
 }
 
 @media (max-width: 420px) {
@@ -216,6 +228,9 @@ footer a { text-decoration: none; }
   #organize { grid-column: 1 / -1; }
   .target-picker { grid-template-columns: minmax(0, 1fr); }
   .target-picker > * { grid-column: 1 / -1; }
+  .steps { display: grid; grid-template-columns: 1fr; gap: 7px; margin-bottom: 18px; }
+  .steps li { font-size: 12px; }
+  .steps li + li::before { display: none; }
   .filter input { min-width: 100px; }
   footer { gap: 12px; }
 }

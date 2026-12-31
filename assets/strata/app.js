@@ -40,9 +40,9 @@
   function escaped(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
   function totals(){
     const chosen=items.filter(item=>item.selected&&!item.error);
-    const size=items.reduce((sum,item)=>sum+item.size,0);
-    status.textContent=`${items.length} supported files · ${items.length?`${(size/1048576).toFixed(1)} MB`: '0 MB'} · ${chosen.length} selected`;
+    status.textContent=items.length?`${items.length} files found · ${chosen.length} selected`:'No supported files found in this folder.';
     organize.disabled=!chosen.length;all.disabled=!items.length;
+    organize.textContent=chosen.length?`Move ${chosen.length} file${chosen.length===1?'':'s'}`:'Move selected files';
     scanButton.disabled=!root;
     all.checked=items.length>0&&items.every(item=>item.selected);
     all.indeterminate=items.some(item=>item.selected)&&!all.checked;
@@ -74,9 +74,9 @@
       item.error='Destination already exists';
     }catch(error){if(error.name!=='NotFoundError')item.error='Cannot use destination';}
   }
-  async function scan(){
+  async function scan(notice=''){
     if(!root)return;
-    scanButton.disabled=true;organize.disabled=true;status.textContent='Checking selected folder…';items=[];render();
+    scanButton.disabled=true;organize.disabled=true;status.textContent='Checking your folder…';items=[];render();
     try{
       for await(const [name,handle] of root.entries()){
         if(handle.kind!=='file'||name.startsWith('.')||name.startsWith('~'))continue;
@@ -88,10 +88,10 @@
       items.sort((a,b)=>b.size-a.size||a.name.localeCompare(b.name));
       status.textContent=`${items.length} supported files found. Review their destinations before moving.`;
     }catch(error){status.textContent=`Could not scan this folder: ${error.message||'access was interrupted'}`;}
-    render();scanButton.disabled=false;
+    render();scanButton.disabled=false;if(notice)status.textContent=notice;
   }
   async function pick(){
-    try{root=await window.showDirectoryPicker({mode:'readwrite'});targetRoot='';folderLabel.textContent=`Source folder: ${root.name}. Strata lists loose files in this folder.`;undoBatch=[];undoButton.disabled=true;await loadTargets();await scan();}
+    try{root=await window.showDirectoryPicker({mode:'readwrite'});targetRoot='';folderLabel.textContent=`Source: ${root.name}`;undoBatch=[];undoButton.disabled=true;undoButton.hidden=true;scanButton.hidden=false;await loadTargets();await scan();}
     catch(error){if(error.name!=='AbortError')status.textContent=`Folder access failed: ${error.message||'permission was not granted'}`;}
   }
   async function loadTargets(){
@@ -109,7 +109,6 @@
       try{await root.getDirectoryHandle(name);}
       catch(error){if(error.name!=='NotFoundError')throw error;await root.getDirectoryHandle(name,{create:true});}
       targetRoot=name;await loadTargets();targetSelect.value=name;newFolderName.value='';await scan();
-      status.textContent=`Files will be sorted inside ${root.name}/${name}.`;
     }catch(error){status.textContent=`Could not use that folder: ${error.message||'check the name and try again'}`;}
   }
   async function folderHandle(path,create){
@@ -124,7 +123,8 @@
   }
   async function moveSelected(){
     const selected=items.filter(item=>item.selected&&!item.error);if(!selected.length)return;
-    if(!window.confirm(`Move ${selected.length} selected file${selected.length===1?'':'s'} into folders inside ${root.name}? Files already in a destination will be skipped.`))return;
+    const destination=targetRoot?`${root.name}/${targetRoot}`:root.name;
+    if(!window.confirm(`Move ${selected.length} selected file${selected.length===1?'':'s'} into category folders inside ${destination}? Existing files will be skipped.`))return;
     let moved=0,skipped=0;undoBatch=[];
     for(const item of selected){
       try{
@@ -137,9 +137,8 @@
         undoBatch.push({folder:item.folder,name:item.name,original:item.handle.name});moved++;
       }catch{skipped++;}
     }
-    undoButton.disabled=!undoBatch.length;
-    status.textContent=`Moved ${moved} file${moved===1?'':'s'} · skipped ${skipped}.`;
-    await scan();
+    undoButton.disabled=!undoBatch.length;undoButton.hidden=!undoBatch.length;
+    await scan(`Moved ${moved} file${moved===1?'':'s'} · skipped ${skipped}.`);
   }
   async function undo(){
     if(!root||!undoBatch.length)return;
@@ -151,7 +150,7 @@
         await copyInto(source,root,move.original);await dir.removeEntry(move.name);restored++;
       }catch{skipped++;}
     }
-    undoBatch=[];undoButton.disabled=true;status.textContent=`Restored ${restored} file${restored===1?'':'s'} · skipped ${skipped}.`;await scan();
+    undoBatch=[];undoButton.disabled=true;undoButton.hidden=true;await scan(`Restored ${restored} file${restored===1?'':'s'} · skipped ${skipped}.`);
   }
   choose.addEventListener('click',pick);scanButton.addEventListener('click',scan);organize.addEventListener('click',moveSelected);undoButton.addEventListener('click',undo);
   targetSelect.addEventListener('change',()=>{targetRoot=targetSelect.value;if(root)scan();});
