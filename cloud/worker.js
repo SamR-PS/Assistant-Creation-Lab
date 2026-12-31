@@ -9,6 +9,9 @@ import {hash, hex, passwordDigest, random} from './security.mjs';
 import {planner} from './planner.js';
 import {count,observe,report,prune} from './aegis.js';
 import {pushApi,deliverScheduled,keyPair} from './push.js';
+import {businessApi} from './business.js';
+import businessSchema from './migrations/0005_business_hub.sql';
+let businessUpgraded=false;
 
 const day = 86400000;
 const json = Response.json.bind(Response);
@@ -37,7 +40,8 @@ async function handle(req,env,ctx) {
   const url = new URL(req.url), path = url.pathname;
   const query = (sql,...args) => env.DB.prepare(sql).bind(...args);
   const now = Date.now();
-  const write = (['PUT','POST'].includes(req.method) || (req.method==='DELETE' && (/^\/content\/\d+$/.test(path) || /^\/tasks\/\d+$/.test(path) || /^\/records\/\d+$/.test(path))));
+  const businessResourcePath=/^\/business\/resources(?:\/\d+)?$/.test(path);
+  const write = (['PUT','POST'].includes(req.method) || (req.method==='DELETE' && (/^\/content\/\d+$/.test(path) || /^\/tasks\/\d+$/.test(path) || /^\/records\/\d+$/.test(path) || /^\/business\/resources\/\d+$/.test(path))));
   if (!write && req.method!=='GET') fail(405,'Unsupported method');
   if (write && (req.headers.get('Origin')!==url.origin ||
       req.headers.get('Content-Type')?.split(';')[0]!=='application/json')) fail(403,'Invalid origin');
@@ -45,7 +49,7 @@ async function handle(req,env,ctx) {
   const data = write ? await readJson(req) : {};
   if (!data || typeof data!=='object' || Array.isArray(data)) fail(400,'Invalid request');
   const asset = file => env.ASSETS.fetch(new URL(file,url));
-  if (!write && ['/css/style.css','/js/main.js','/js/intro.js','/account.js','/account.css'].includes(path)) return asset(path);
+  if (!write && ['/css/style.css','/js/main.js','/js/intro.js','/account.js','/account.css','/business/style.css','/business/app.js'].includes(path)) return asset(path);
   if (!write && ['/forgot','/reset'].includes(path)) return asset(path+'.html');
   const cookie = req.headers.get('Cookie')?.match(/(?:^|; *)__Host-forma=([a-f0-9]{64})(?:;|$)/)?.[1];
   const token = await digest(cookie||'');
@@ -139,7 +143,8 @@ async function handle(req,env,ctx) {
   }
   const lifeStaxPage = path==='/lifestax' || path==='/lifestax/';
   const strataPage = path==='/strata' || path==='/strata/';
-  const page = (lifeStaxPage || strataPage || ['/', '/dashboard','/daymark.html','/account'].includes(path)) && !write;
+  const businessPage=path==='/business'||path==='/business/';
+  const page = (lifeStaxPage || strataPage || businessPage || ['/', '/dashboard','/daymark.html','/account'].includes(path)) && !write;
   if (!session) {
     if (page) return redirect('/login');
     fail(401,'Please sign in.');
@@ -147,6 +152,7 @@ async function handle(req,env,ctx) {
   const {id,admin,temporary} = session;
   if (req.headers.has("X-Workspace") && req.headers.get("X-Workspace")!==String(id)) fail(409,"Account changed.");
   if (path==='/account' && !write) return asset('/account.html');
+  if (businessPage && !write) return asset('/business/index.html');
   if (['/me','/profiles','/email','/verify','/password'].includes(path)) await ensureRecovery(query);
   if (path==='/me' && !write) {
     const contact=await query('SELECT email,verified FROM recovery WHERE uid=?',id).first();
@@ -171,6 +177,14 @@ async function handle(req,env,ctx) {
   if (temporary) {
     if (page) return redirect('/account');
     fail(403,'Change your temporary password first.');
+  }
+  if (businessResourcePath) {
+    if(!businessUpgraded){
+      const statements=businessSchema.split(';').map(sql=>sql.trim()).filter(Boolean);
+      await env.DB.batch(statements.map(sql=>env.DB.prepare(sql)));
+      businessUpgraded=true;
+    }
+    return businessApi({url,method:req.method,data,id,query,fail,json});
   }
   if(path==='/aegis/access'){
     if(!admin||req.method!=='POST')fail(403,'Owner only.');

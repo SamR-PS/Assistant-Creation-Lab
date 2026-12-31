@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101d2a">
+  <title>Aster Business — Personal workspace</title>
+  <link rel="stylesheet" href="/business/style.css">
+  <script defer src="/business/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Aster home"><span class="brand-mark" aria-hidden="true">✧</span><span>ASTER <small>BUSINESS</small></span></a>
+    <nav aria-label="Workspace navigation">
+      <a href="#overview">Overview</a><a href="#library">Library</a><a href="#work">Work table</a><a href="#wordHelp">Word help</a><a href="#connections">Connections</a>
+    </nav>
+    <div class="header-actions"><button id="themeToggle" type="button" aria-label="Switch color theme">◐</button><a href="/account">Account</a><a href="/" class="portfolio-link">Portfolio</a></div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" id="overview">
+      <div><p class="eyebrow">YOUR PERSONAL WORKSPACE</p><h1>Work, held<br><em>together.</em></h1><p class="lead">A simple home for projects, saved knowledge, and the tools you use. Your apps can still work separately.</p></div>
+      <div class="hero-note"><span class="spark" aria-hidden="true">✦</span><p id="welcome">Welcome to Aster Business.</p><small id="todayLabel"></small></div>
+    </section>
+    <section class="overview-stats" aria-label="Quick overview">
+      <article class="stat-tile"><span>Open Daymark tasks</span><strong id="openCount">—</strong></article>
+      <article class="stat-tile"><span>Overdue tasks</span><strong id="lateCount">—</strong></article>
+      <article class="stat-tile"><span>Saved items</span><strong id="resourceMetric">—</strong></article>
+    </section>
+
+    <section class="tool-section" aria-labelledby="toolsTitle">
+      <div class="section-heading"><div><p class="eyebrow">YOUR TOOLS</p><h2 id="toolsTitle">Open a workspace</h2></div><a href="/" class="text-link">Aster portfolio ↗</a></div>
+      <div class="tool-grid">
+        <article class="tool-card daymark"><div class="tool-icon" aria-hidden="true">▦</div><p class="tool-type">Planning and calendar</p><h3>Daymark</h3><p>Tasks, deadlines, daily schedule, and work records.</p><a class="button" href="/dashboard">Open Daymark <span>↗</span></a></article>
+        <article class="tool-card strata"><div class="tool-icon" aria-hidden="true">◈</div><p class="tool-type">Local file organizer</p><h3>Strata</h3><p>Preview and organize selected folders on this computer.</p><a class="button" href="/strata">Open Strata <span>↗</span></a></article>
+        <article class="tool-card word"><div class="tool-icon" aria-hidden="true">W</div><p class="tool-type">Document helper</p><h3>Word help</h3><p>Follow simple formatting steps and use a copy-ready report outline.</p><a class="button secondary" href="#wordHelp">Open Word help <span>↓</span></a></article>
+      </div>
+    </section>
+
+    <section class="workspace-grid">
+      <article class="panel library-panel" id="library">
+        <div class="section-heading"><div><p class="eyebrow">NOTES, RUBRICS, LINKS</p><h2>Saved library</h2></div><span id="resourceCount" class="count-pill">0 items</span></div>
+        <p class="section-intro">Save useful information once and group it by project. Aster keeps your notes and links in your signed-in account.</p>
+        <details class="add-resource" id="resourceDetails">
+          <summary id="resourceSummary">+ Save something</summary>
+          <form id="resourceForm">
+            <input type="hidden" name="id">
+            <label>Title<input name="title" required maxlength="120" placeholder="e.g. Biology project rubric"></label>
+            <div class="form-row"><label>Type<select name="kind"><option>Note</option><option>Rubric</option><option>Guide</option><option>Document reference</option><option>Link</option></select></label><label>Project<input name="project" maxlength="100" placeholder="e.g. Biology project"></label></div>
+            <label>Link (optional)<input name="url" type="url" placeholder="https://…"></label>
+            <label>Notes or saved text<textarea name="details" rows="4" maxlength="12000" placeholder="Paste the important instructions, rubric criteria, or context here."></textarea></label>
+            <label>Tags (comma separated)<input name="tags" maxlength="300" placeholder="research, rubric, final draft"></label>
+            <div class="form-actions"><button class="primary" type="submit" id="saveResource">Save to library</button><button type="button" id="cancelResource" hidden>Cancel edit</button><span id="resourceFormStatus" role="status"></span></div>
+          </form>
+        </details>
+        <div class="library-tools"><input id="resourceSearch" type="search" placeholder="Search saved items" aria-label="Search saved items"><select id="resourceKindFilter" aria-label="Filter saved items by type"><option value="">All types</option><option>Note</option><option>Rubric</option><option>Guide</option><option>Document reference</option><option>Link</option></select></div>
+        <div id="resourceList" class="resource-list" aria-live="polite"><p class="empty-state">Your saved materials will show here.</p></div>
+        <p class="privacy-note">This version saves notes and web links. Files themselves stay where they are; add a link or paste the key text. File uploads can be added after private file storage is set up.</p>
+      </article>
+
+      <article class="panel helper-panel">
+        <p class="eyebrow">ASTRA BUSINESS ASSISTANT</p><h2>Quick capture</h2>
+        <p>Jot down an idea, instruction, or follow-up. Choose a project and save it to your library so it’s easy to find later.</p>
+        <form id="captureForm">
+          <label>What do you want to remember?<textarea name="capture" required rows="4" maxlength="12000" placeholder="Paste a rubric, write a note, or save a follow-up…"></textarea></label>
+          <div class="form-row"><label>Save as<select name="kind"><option>Note</option><option>Rubric</option><option>Guide</option></select></label><label>Project<input name="project" maxlength="100" placeholder="Optional"></label></div>
+          <button class="primary" type="submit">Save note</button><span id="captureStatus" role="status"></span>
+        </form>
+        <div class="assistant-state"><span class="state-dot"></span><span><strong>Astra’s AI is still under construction.</strong><br>This quick capture saves what you enter; it does not send it to an AI service.</span></div>
+      </article>
+    </section>
+
+    <section class="panel work-panel" id="work">
+      <div class="section-heading"><div><p class="eyebrow">DAYMARK TASKS · LIVE VIEW</p><h2>Work table</h2></div><div class="table-actions"><button id="exportTasks" type="button">Export CSV</button><a class="button secondary" href="/dashboard">Edit in Daymark ↗</a></div></div>
+      <p class="section-intro">This table reads from Daymark, so tasks stay in one place. Add a task here or change its status; use Daymark for full edits.</p>
+      <form id="taskForm" class="task-form">
+        <label class="task-name">Task<input name="name" required maxlength="120" placeholder="What needs doing?"></label>
+        <label>Project<input name="project" maxlength="120" placeholder="Optional"></label>
+        <label>Minutes<select name="minutes"><option value="10">10</option><option value="20">20</option><option value="40" selected>40</option><option value="60">60</option><option value="120">120</option><option value="180">120+</option></select></label>
+        <label>Planned day<input name="planned" type="date" required></label>
+        <label>Target finish<input name="target" type="date" required></label>
+        <label>Official due<input name="due" type="date" required></label>
+        <button class="primary" type="submit">Add task to Daymark</button>
+        <span id="taskFormStatus" role="status"></span>
+      </form>
+      <div class="table-toolbar"><input id="taskSearch" type="search" placeholder="Search the work table" aria-label="Search Daymark tasks"><span id="taskCount" class="count-pill">Loading tasks…</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Task</th><th>Project</th><th>Planned</th><th>Target</th><th>Official due</th><th>Minutes</th><th>Status</th></tr></thead><tbody id="taskRows"><tr><td colspan="7" class="empty-state">Loading Daymark tasks…</td></tr></tbody></table></div>
+      <p id="taskStatus" class="inline-status" role="status"></p>
+    </section>
+
+    <section class="panel word-panel" id="wordHelp">
+      <div class="section-heading"><div><p class="eyebrow">NO CONNECTION NEEDED</p><h2>Word, made easier</h2></div></div>
+      <p class="section-intro">A short workflow you can follow in Word on the web or desktop. Aster gives instructions here; it does not open or edit Word files.</p>
+      <div class="word-guide-grid">
+        <article><span class="guide-number">01</span><h3>Start with structure</h3><p>Write your title, then use Word’s <strong>Styles</strong> menu to apply Heading 1 to main sections and Heading 2 to subsections. This keeps spacing consistent and makes navigation easier.</p></article>
+        <article><span class="guide-number">02</span><h3>Use your rubric</h3><p>Save the rubric in the library. Before writing, turn each criterion into a checklist. After drafting, review the document against each item.</p><a href="#library" class="text-link">Save a rubric ↑</a></article>
+        <article><span class="guide-number">03</span><h3>Finish and check</h3><p>Review spelling, headings, page breaks, and any required citations. Use <strong>Insert → Page Number</strong> if needed, then save the document in Word’s usual format.</p></article>
+      </div>
+      <details class="outline-box"><summary>Copy a simple report outline</summary><textarea id="wordOutline" readonly rows="8">Title&#10;&#10;Purpose&#10;What is this report about?&#10;&#10;Key points&#10;1.&#10;2.&#10;3.&#10;&#10;Evidence and sources&#10;&#10;Conclusion&#10;&#10;Next steps</textarea><button type="button" id="copyOutline">Copy outline</button><span id="outlineStatus" role="status"></span></details>
+    </section>
+
+    <section class="connections" id="connections">
+      <div class="section-heading"><div><p class="eyebrow">ADDED IN STAGES</p><h2>Connections</h2></div></div>
+      <div class="connection-grid">
+        <article><span class="connection-icon">W</span><div><h3>Word</h3><p>Use Word separately for now; save rubrics, notes, and links in the library.</p><span class="connection-state">Helper foundation · no Microsoft sign-in</span></div></article>
+        <article><span class="connection-icon">O</span><div><h3>Outlook</h3><p>Email and calendar organization will be added after the hub foundation.</p><span class="connection-state">Microsoft connection planned later</span></div></article>
+        <article><span class="connection-icon">T</span><div><h3>Teams</h3><p>Meeting, file, and workflow assistance is planned as the final Microsoft integration.</p><span class="connection-state">Planned last · no connection yet</span></div></article>
+        <article><span class="connection-icon">G</span><div><h3>Google and Apple</h3><p>Optional connections can be considered after the Microsoft workflows are clear.</p><span class="connection-state">Later roadmap</span></div></article>
+      </div>
+    </section>
+    <p id="appStatus" class="app-status" role="status" hidden></p>
+  </main>
+  <footer><a href="/">Aster home</a><span>Daymark and Strata remain available separately.</span></footer>
+</body>
+</html>
