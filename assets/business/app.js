@@ -128,10 +128,50 @@
     try{await navigator.clipboard.writeText(outline.value);$('#outlineStatus').textContent='Outline copied. Paste it into Word.';}
     catch{outline.focus();outline.select();$('#outlineStatus').textContent='Select and copy the outline, then paste it into Word.';}
   });
-  const theme=$('#themeToggle');let dark=false;try{dark=localStorage.getItem('aster-business-theme')==='dark';}catch{}document.documentElement.classList.toggle('dark',dark);
-  theme.setAttribute('aria-pressed',String(dark));theme.addEventListener('click',()=>{dark=!dark;document.documentElement.classList.toggle('dark',dark);theme.setAttribute('aria-pressed',String(dark));try{localStorage.setItem('aster-business-theme',dark?'dark':'light');}catch{}});
+  const theme=$('#themeToggle');
+  function applyTheme(dark){
+    document.documentElement.classList.toggle('dark',dark);
+    theme.setAttribute('aria-pressed',String(dark));
+    theme.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');
+    theme.title=dark?'Switch to light mode':'Switch to dark mode';
+    theme.textContent=dark?'☼':'◐';
+  }
+  let themePreference=null;
+  try{themePreference=localStorage.getItem('forma-theme');}catch{}
+  if(!themePreference){try{themePreference=localStorage.getItem('aster-business-theme');if(themePreference)localStorage.setItem('forma-theme',themePreference);}catch{}}
+  applyTheme(themePreference?themePreference==='dark':matchMedia('(prefers-color-scheme: dark)').matches);
+  theme.addEventListener('click',()=>{
+    const dark=!document.documentElement.classList.contains('dark');applyTheme(dark);
+    try{localStorage.setItem('forma-theme',dark?'dark':'light');}catch{}
+  });
+  window.addEventListener('storage',event=>{if(event.key==='forma-theme'&&event.newValue)applyTheme(event.newValue==='dark');});
+
+  const tourDialog=$('#tourDialog');
+  const tourSteps=[
+    {title:'Everything in one place',description:'Aster Business brings your project tools, saved information, and work overview together. Daymark and Strata can still be opened and used on their own.'},
+    {title:'Open the tool you need',description:'Use the three workspace cards to launch Daymark, Strata, or the Word guide. The top navigation jumps to sections on this page.'},
+    {title:'Keep useful information',description:'Save notes, rubrics, guides, and links in Saved library. Search or filter them later. This version stores text and links; it does not upload files.'},
+    {title:'Plan and review work',description:'Work table shows your Daymark tasks. Add a task here, update its status, or export a CSV. For meetings, records, and full task edits, open Daymark.'},
+    {title:'Use the guides and connections',description:'Word help gives you a simple document workflow and outline. Microsoft can be an optional connection for personal or work accounts, but it is not connected yet and needs Aster’s Microsoft app setup first.'}
+  ];
+  let tourIndex=0;
+  function renderTour(){
+    const step=tourSteps[tourIndex];$('#tourStepLabel').textContent=`STEP ${tourIndex+1} OF ${tourSteps.length}`;
+    $('#tourTitle').textContent=step.title;$('#tourDescription').textContent=step.description;
+    $('#tourProgress').style.width=`${((tourIndex+1)/tourSteps.length)*100}%`;
+    $('#tourBack').disabled=tourIndex===0;$('#tourSkip').hidden=tourIndex===tourSteps.length-1;
+    $('#tourNext').textContent=tourIndex===tourSteps.length-1?'Finish':'Next';
+  }
+  function startTour(){tourIndex=0;renderTour();if(!tourDialog.open)tourDialog.showModal();}
+  function finishTour(){tourDialog.close();try{localStorage.setItem('aster-business-tour-seen','1');}catch{}}
+  $('#tourButton').addEventListener('click',startTour);$('#heroTourButton').addEventListener('click',startTour);
+  $('#tourClose').addEventListener('click',finishTour);$('#tourSkip').addEventListener('click',finishTour);
+  $('#tourBack').addEventListener('click',()=>{if(tourIndex>0){tourIndex--;renderTour();}});
+  $('#tourNext').addEventListener('click',()=>{if(tourIndex<tourSteps.length-1){tourIndex++;renderTour();}else finishTour();});
+  tourDialog.addEventListener('click',event=>{if(event.target===tourDialog)finishTour();});
+  let tourSeen=false;try{tourSeen=localStorage.getItem('aster-business-tour-seen')==='1';}catch{}
   $('#todayLabel').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(new Date());
   for(const field of ['planned','target','due'])$('#taskForm').elements[field].value=today();
   $('#taskForm').elements.planned.addEventListener('change',event=>{const planned=event.target.value;const target=$('#taskForm').elements.target;if(!target.value||target.value<planned)target.value=planned;const due=$('#taskForm').elements.due;if(!due.value||due.value<target.value)due.value=target.value;});
-  load().catch(error=>showStatus(`${error.message} Check your connection and reload.`,true));
+  load().then(()=>{if(!tourSeen)startTour();}).catch(error=>showStatus(`${error.message} Check your connection and reload.`,true));
 })();

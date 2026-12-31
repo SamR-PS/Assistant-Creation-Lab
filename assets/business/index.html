@@ -14,15 +14,25 @@
     <nav aria-label="Workspace navigation">
       <a href="#overview">Overview</a><a href="#library">Library</a><a href="#work">Work table</a><a href="#wordHelp">Word help</a><a href="#connections">Connections</a>
     </nav>
-    <div class="header-actions"><button id="themeToggle" type="button" aria-label="Switch color theme">◐</button><a href="/account">Account</a><a href="/" class="portfolio-link">Portfolio</a></div>
+    <div class="header-actions"><button id="tourButton" type="button" class="tour-button">Quick tour</button><button id="themeToggle" type="button" aria-label="Switch color theme" title="Switch color theme">◐</button><a href="/account">Account</a><a href="/" class="portfolio-link">Portfolio</a></div>
   </header>
+
+  <dialog id="tourDialog" class="tour-dialog" aria-labelledby="tourTitle">
+    <div class="tour-top"><span class="tour-kicker">ASTER BUSINESS · QUICK TOUR</span><button id="tourClose" class="icon-button" type="button" aria-label="Close tour">×</button></div>
+    <div class="tour-progress" aria-label="Tour progress"><span id="tourProgress"></span></div>
+    <p id="tourStepLabel" class="eyebrow">STEP 1 OF 5</p>
+    <h2 id="tourTitle">Everything in one place</h2>
+    <p id="tourDescription" class="tour-description"></p>
+    <div class="tour-actions"><button id="tourBack" type="button">Back</button><button id="tourSkip" type="button">Skip tour</button><button id="tourNext" class="primary" type="button">Next</button></div>
+  </dialog>
 
   <main class="shell">
     <section class="hero" id="overview">
       <div><p class="eyebrow">YOUR PERSONAL WORKSPACE</p><h1>Work, held<br><em>together.</em></h1><p class="lead">A simple home for projects, saved knowledge, and the tools you use. Your apps can still work separately.</p></div>
-      <div class="hero-note"><span class="spark" aria-hidden="true">✦</span><p id="welcome">Welcome to Aster Business.</p><small id="todayLabel"></small></div>
+      <div class="hero-note"><span class="spark" aria-hidden="true">✦</span><p id="welcome">Welcome to Aster Business.</p><small id="todayLabel"></small><button id="heroTourButton" class="tour-link" type="button">Show me around →</button></div>
     </section>
     <section class="overview-stats" aria-label="Quick overview">
+      <details class="help-tip"><summary><span aria-hidden="true">i</span>What do these numbers mean, and how do I use them?</summary><p>Open tasks are not completed yet. Overdue tasks have an official due date before today. Saved items counts your private library notes, rubrics, guides, and links.</p><p class="help-how"><strong>How to use it:</strong> Check these counts for a quick overview, then use the Work table or Saved library below to act on them.</p></details>
       <article class="stat-tile"><span>Open Daymark tasks</span><strong id="openCount">—</strong></article>
       <article class="stat-tile"><span>Overdue tasks</span><strong id="lateCount">—</strong></article>
       <article class="stat-tile"><span>Saved items</span><strong id="resourceMetric">—</strong></article>
@@ -30,6 +40,7 @@
 
     <section class="tool-section" aria-labelledby="toolsTitle">
       <div class="section-heading"><div><p class="eyebrow">YOUR TOOLS</p><h2 id="toolsTitle">Open a workspace</h2></div><a href="/" class="text-link">Aster portfolio ↗</a></div>
+      <details class="help-tip"><summary><span aria-hidden="true">i</span>What can I do here?</summary><p>Choose Daymark for your calendar and tasks, Strata to organize folders on your device, or Word help for document guidance. Each project also works on its own.</p><p class="help-how"><strong>How to use it:</strong> Select the button on a card to open that project. Use “Open Word help” to jump to the guide on this page.</p></details>
       <div class="tool-grid">
         <article class="tool-card daymark"><div class="tool-icon" aria-hidden="true">▦</div><p class="tool-type">Planning and calendar</p><h3>Daymark</h3><p>Tasks, deadlines, daily schedule, and work records.</p><a class="button" href="/dashboard">Open Daymark <span>↗</span></a></article>
         <article class="tool-card strata"><div class="tool-icon" aria-hidden="true">◈</div><p class="tool-type">Local file organizer</p><h3>Strata</h3><p>Preview and organize selected folders on this computer.</p><a class="button" href="/strata">Open Strata <span>↗</span></a></article>
@@ -40,7 +51,8 @@
     <section class="workspace-grid">
       <article class="panel library-panel" id="library">
         <div class="section-heading"><div><p class="eyebrow">NOTES, RUBRICS, LINKS</p><h2>Saved library</h2></div><span id="resourceCount" class="count-pill">0 items</span></div>
-        <p class="section-intro">Save useful information once and group it by project. Aster keeps your notes and links in your signed-in account.</p>
+        <p class="section-intro">Save useful information once and group it by project. Aster keeps your notes and links in your signed-in account. Start with a rubric, class note, or link you need to find again.</p>
+        <details class="help-tip"><summary><span aria-hidden="true">i</span>How do I use the library?</summary><p>Use this private space for notes, rubrics, guides, document references, and links you want to find later.</p><ol><li>Open “Save something.”</li><li>Enter a title and choose a type. Add a project, link, notes, or tags if useful.</li><li>Save it. Search or filter the list later; use Edit or Delete on an item to manage it.</li></ol></details>
         <details class="add-resource" id="resourceDetails">
           <summary id="resourceSummary">+ Save something</summary>
           <form id="resourceForm">
@@ -54,6 +66,7 @@
           </form>
         </details>
         <div class="library-tools"><input id="resourceSearch" type="search" placeholder="Search saved items" aria-label="Search saved items"><select id="resourceKindFilter" aria-label="Filter saved items by type"><option value="">All types</option><option>Note</option><option>Rubric</option><option>Guide</option><option>Document reference</option><option>Link</option></select></div>
+        <p class="control-hint">Search by title, project, text, link, or tag. Use the menu to show one type.</p>
         <div id="resourceList" class="resource-list" aria-live="polite"><p class="empty-state">Your saved materials will show here.</p></div>
         <p class="privacy-note">This version saves notes and web links. Files themselves stay where they are; add a link or paste the key text. File uploads can be added after private file storage is set up.</p>
       </article>
@@ -61,6 +74,7 @@
       <article class="panel helper-panel">
         <p class="eyebrow">ASTRA BUSINESS ASSISTANT</p><h2>Quick capture</h2>
         <p>Jot down an idea, instruction, or follow-up. Choose a project and save it to your library so it’s easy to find later.</p>
+        <details class="help-tip"><summary><span aria-hidden="true">i</span>How do I use Quick capture?</summary><p>Use it for information to keep in your library, such as a note, rubric, or guide. It does not create a Daymark task.</p><ol><li>Type or paste the information.</li><li>Choose Note, Rubric, or Guide and optionally enter a project.</li><li>Select “Save note.” Find it later in Saved library.</li></ol></details>
         <form id="captureForm">
           <label>What do you want to remember?<textarea name="capture" required rows="4" maxlength="12000" placeholder="Paste a rubric, write a note, or save a follow-up…"></textarea></label>
           <div class="form-row"><label>Save as<select name="kind"><option>Note</option><option>Rubric</option><option>Guide</option></select></label><label>Project<input name="project" maxlength="100" placeholder="Optional"></label></div>
@@ -72,7 +86,8 @@
 
     <section class="panel work-panel" id="work">
       <div class="section-heading"><div><p class="eyebrow">DAYMARK TASKS · LIVE VIEW</p><h2>Work table</h2></div><div class="table-actions"><button id="exportTasks" type="button">Export CSV</button><a class="button secondary" href="/dashboard">Edit in Daymark ↗</a></div></div>
-      <p class="section-intro">This table reads from Daymark, so tasks stay in one place. Add a task here or change its status; use Daymark for full edits.</p>
+      <p class="section-intro">Connected to Daymark: tasks you add here are saved to your Daymark account and appear in its task tracker. Change task status here, or open Daymark for meetings, records, and full edits.</p>
+      <details class="help-tip"><summary><span aria-hidden="true">i</span>How do I add and manage a task?</summary><p><strong>Planned day</strong> is when you want to work. <strong>Target finish</strong> is your personal goal. <strong>Official due</strong> is the required deadline. Keep them in that order. Minutes is your estimate; Status tracks progress.</p><ol><li>Enter a task name. Add a project and choose an estimate if you want.</li><li>Set the planned day, target finish, and official due date.</li><li>Select “Add task to Daymark.” Change its Status in the table, or open Daymark for full editing.</li><li>Use Export CSV to download task details for a spreadsheet.</li></ol></details>
       <form id="taskForm" class="task-form">
         <label class="task-name">Task<input name="name" required maxlength="120" placeholder="What needs doing?"></label>
         <label>Project<input name="project" maxlength="120" placeholder="Optional"></label>
@@ -84,6 +99,7 @@
         <span id="taskFormStatus" role="status"></span>
       </form>
       <div class="table-toolbar"><input id="taskSearch" type="search" placeholder="Search the work table" aria-label="Search Daymark tasks"><span id="taskCount" class="count-pill">Loading tasks…</span></div>
+      <p class="control-hint">Search by task, project, or status. Use the Status menu in a row to update Daymark.</p>
       <div class="table-wrap"><table><thead><tr><th>Task</th><th>Project</th><th>Planned</th><th>Target</th><th>Official due</th><th>Minutes</th><th>Status</th></tr></thead><tbody id="taskRows"><tr><td colspan="7" class="empty-state">Loading Daymark tasks…</td></tr></tbody></table></div>
       <p id="taskStatus" class="inline-status" role="status"></p>
     </section>
@@ -91,6 +107,7 @@
     <section class="panel word-panel" id="wordHelp">
       <div class="section-heading"><div><p class="eyebrow">NO CONNECTION NEEDED</p><h2>Word, made easier</h2></div></div>
       <p class="section-intro">A short workflow you can follow in Word on the web or desktop. Aster gives instructions here; it does not open or edit Word files.</p>
+      <details class="help-tip"><summary><span aria-hidden="true">i</span>How do I use this Word guide?</summary><p>Follow the three cards as a checklist while working in Word. Aster gives guidance here but does not open or edit your Word files.</p><ol><li>Use Word Styles for the title and section headings.</li><li>Compare your draft with a rubric saved in the library.</li><li>Review the document, then use “Copy a simple report outline” if you want a starter structure.</li></ol></details>
       <div class="word-guide-grid">
         <article><span class="guide-number">01</span><h3>Start with structure</h3><p>Write your title, then use Word’s <strong>Styles</strong> menu to apply Heading 1 to main sections and Heading 2 to subsections. This keeps spacing consistent and makes navigation easier.</p></article>
         <article><span class="guide-number">02</span><h3>Use your rubric</h3><p>Save the rubric in the library. Before writing, turn each criterion into a checklist. After drafting, review the document against each item.</p><a href="#library" class="text-link">Save a rubric ↑</a></article>
@@ -101,12 +118,15 @@
 
     <section class="connections" id="connections">
       <div class="section-heading"><div><p class="eyebrow">ADDED IN STAGES</p><h2>Connections</h2></div></div>
+      <details class="help-tip"><summary><span aria-hidden="true">i</span>How do I use Connections?</summary><p>A connection lets Aster work with another service after you choose to authorize it. Microsoft is not connected yet, so its services cannot be used from here.</p><ol><li>Review the service card to see its current status.</li><li>For Microsoft, open “See what setup is needed.”</li><li>Connect only after Aster’s Microsoft app registration is configured. You will authorize access through Microsoft; don’t enter your Microsoft password in Aster.</li></ol></details>
       <div class="connection-grid">
-        <article><span class="connection-icon">W</span><div><h3>Word</h3><p>Use Word separately for now; save rubrics, notes, and links in the library.</p><span class="connection-state">Helper foundation · no Microsoft sign-in</span></div></article>
-        <article><span class="connection-icon">O</span><div><h3>Outlook</h3><p>Email and calendar organization will be added after the hub foundation.</p><span class="connection-state">Microsoft connection planned later</span></div></article>
+        <article><span class="connection-icon">M</span><div><h3>Microsoft account</h3><p>Optional connection inside Aster for personal or work/school Microsoft accounts. It will not replace your Aster username sign-in.</p><span class="connection-state">Connection setup required · not connected yet</span><a class="text-link connection-help" href="#connectionSetup">See what setup is needed ↓</a></div></article>
+        <article><span class="connection-icon">W</span><div><h3>Word</h3><p>Use Word separately for now; save rubrics, notes, and links in the library.</p><span class="connection-state">Word helper available above · no Microsoft access yet</span></div></article>
+        <article><span class="connection-icon">O</span><div><h3>Outlook</h3><p>Email and calendar organization can follow once the Microsoft account connection is configured.</p><span class="connection-state">Planned after secure account linking</span></div></article>
         <article><span class="connection-icon">T</span><div><h3>Teams</h3><p>Meeting, file, and workflow assistance is planned as the final Microsoft integration.</p><span class="connection-state">Planned last · no connection yet</span></div></article>
         <article><span class="connection-icon">G</span><div><h3>Google and Apple</h3><p>Optional connections can be considered after the Microsoft workflows are clear.</p><span class="connection-state">Later roadmap</span></div></article>
       </div>
+      <aside class="connection-setup" id="connectionSetup"><strong>What is needed for Microsoft connection</strong><p>A Microsoft app registration must be configured for both personal Microsoft accounts and work/school accounts. Aster also needs its application ID and secure secret stored in Cloudflare. No account password belongs in Aster. Until those are configured, this page does not connect to Microsoft or read email, calendars, files, or Teams.</p></aside>
     </section>
     <p id="appStatus" class="app-status" role="status" hidden></p>
   </main>
