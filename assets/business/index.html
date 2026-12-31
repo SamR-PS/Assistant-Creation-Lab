@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101d2a">
+  <meta id="themeColorMeta" name="theme-color" content="#f7f5fc">
   <title>Aster Business — Personal workspace</title>
   <link rel="stylesheet" href="/business/style.css">
   <script defer src="/business/app.js"></script>
@@ -117,16 +117,28 @@
     </section>
 
     <section class="connections" id="connections">
-      <div class="section-heading"><div><p class="eyebrow">ADDED IN STAGES</p><h2>Connections</h2></div></div>
-      <details class="help-tip"><summary><span aria-hidden="true">i</span>How do I use Connections?</summary><p>A connection lets Aster work with another service after you choose to authorize it. Microsoft is not connected yet, so its services cannot be used from here.</p><ol><li>Review the service card to see its current status.</li><li>For Microsoft, open “See what setup is needed.”</li><li>Connect only after Aster’s Microsoft app registration is configured. You will authorize access through Microsoft; don’t enter your Microsoft password in Aster.</li></ol></details>
-      <div class="connection-grid">
-        <article><span class="connection-icon">M</span><div><h3>Microsoft account</h3><p>Optional connection inside Aster for personal or work/school Microsoft accounts. It will not replace your Aster username sign-in.</p><span class="connection-state">Connection setup required · not connected yet</span><a class="text-link connection-help" href="#connectionSetup">See what setup is needed ↓</a></div></article>
-        <article><span class="connection-icon">W</span><div><h3>Word</h3><p>Use Word separately for now; save rubrics, notes, and links in the library.</p><span class="connection-state">Word helper available above · no Microsoft access yet</span></div></article>
-        <article><span class="connection-icon">O</span><div><h3>Outlook</h3><p>Email and calendar organization can follow once the Microsoft account connection is configured.</p><span class="connection-state">Planned after secure account linking</span></div></article>
-        <article><span class="connection-icon">T</span><div><h3>Teams</h3><p>Meeting, file, and workflow assistance is planned as the final Microsoft integration.</p><span class="connection-state">Planned last · no connection yet</span></div></article>
-        <article><span class="connection-icon">G</span><div><h3>Google and Apple</h3><p>Optional connections can be considered after the Microsoft workflows are clear.</p><span class="connection-state">Later roadmap</span></div></article>
+      <div class="section-heading"><div><p class="eyebrow">MICROSOFT WORKSPACE</p><h2>Connect your tools</h2></div><span class="status-pill construction"><span aria-hidden="true">◷</span> Under construction</span></div>
+      <p class="section-intro">Aster Business is planned to work with your own Microsoft account after you sign into Aster. Your Microsoft sign-in stays separate, and Aster will ask Microsoft for permission before using a service.</p>
+      <details class="help-tip"><summary><span aria-hidden="true">i</span>How will I connect Microsoft?</summary><ol><li>Sign in to your Aster account as usual.</li><li>When the connection is ready, choose “Connect Microsoft” and sign in on Microsoft’s page.</li><li>Review the permission request and approve only if you want to use that feature. Aster will not ask you to type your Microsoft password into this site.</li></ol><p>That connect flow is not available yet. This guide explains the setup needed before it can be turned on.</p></details>
+
+      <div class="connection-grid service-grid">
+        <article class="service-card account-card"><span class="connection-icon">M</span><div><div class="service-title"><h3>Microsoft account</h3><span class="status-pill construction">Not connected</span></div><p>Optional account link inside Aster. It is intended to support personal Microsoft accounts and work or school accounts.</p><span class="connection-state">Aster sign-in remains your Aster username and password.</span></div></article>
+        <article class="service-card"><span class="connection-icon">W</span><div><div class="service-title"><h3>Word</h3><span class="status-pill available">Guide available</span></div><p><strong>Use it for:</strong> planning a report, following a rubric, and checking headings and formatting.</p><p><strong>How:</strong> follow the Word guide above; copy the starter outline into Word if helpful.</p><span class="connection-state">Microsoft document access is not connected.</span></div></article>
+        <article class="service-card"><span class="connection-icon">O</span><div><div class="service-title"><h3>Outlook</h3><span class="status-pill construction">Planned</span></div><p><strong>Use it for:</strong> organizing email and calendar work from one Aster workspace.</p><p><strong>How it is expected to work:</strong> connect an account, choose the Outlook feature, then review any changes before they are made.</p><span class="connection-state">Email and calendar access are not available yet.</span></div></article>
+        <article class="service-card"><span class="connection-icon">T</span><div><div class="service-title"><h3>Teams</h3><span class="status-pill construction">Planned last</span></div><p><strong>Use it for:</strong> getting help with meetings, team activity, and the related work you need to track.</p><p><strong>How it is expected to work:</strong> connect only after the earlier Microsoft features, then use approved Teams actions from Business.</p><span class="connection-state">Teams access and actions are not available yet.</span></div></article>
       </div>
-      <aside class="connection-setup" id="connectionSetup"><strong>What is needed for Microsoft connection</strong><p>A Microsoft app registration must be configured for both personal Microsoft accounts and work/school accounts. Aster also needs its application ID and secure secret stored in Cloudflare. No account password belongs in Aster. Until those are configured, this page does not connect to Microsoft or read email, calendars, files, or Teams.</p></aside>
+
+      <aside class="connection-setup" id="connectionSetup">
+        <div class="setup-heading"><span class="setup-icon" aria-hidden="true">✓</span><div><p class="eyebrow">OWNER SETUP CHECKLIST</p><h3>What is needed to turn on Microsoft sign-in?</h3></div></div>
+        <ol class="setup-list">
+          <li><strong>Create a Microsoft app registration.</strong> Choose the account option that allows personal Microsoft accounts and work or school accounts.</li>
+          <li><strong>Add Aster’s return address.</strong> Microsoft must be told which secure Aster URL to send users back to after permission is granted. Aster’s callback route still needs to be implemented before this URL can be registered.</li>
+          <li><strong>Store app settings in Cloudflare.</strong> Add the app’s client ID, its client secret, and a token-encryption key. The secret and encryption key must be Cloudflare secrets. Never put them in the repository, a public page, or a message.</li>
+          <li><strong>Build and deploy the secure connection flow.</strong> Aster needs sign-in state checks, Microsoft authorization handling, and secure per-account token storage before Outlook or Teams data can be accessed.</li>
+          <li><strong>Authorize each feature carefully.</strong> Outlook and Teams need separate Microsoft permissions. A work or school administrator may need to approve some permissions.</li>
+        </ol>
+        <p class="setup-note">Until these steps are complete, there is no Connect button and Aster cannot read Microsoft email, calendars, documents, or Teams data. Do not share account passwords or secrets here.</p>
+      </aside>
     </section>
     <p id="appStatus" class="app-status" role="status" hidden></p>
   </main>

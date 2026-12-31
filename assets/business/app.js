@@ -131,6 +131,7 @@
   const theme=$('#themeToggle');
   function applyTheme(dark){
     document.documentElement.classList.toggle('dark',dark);
+    $('#themeColorMeta').content=dark?'#0d0d19':'#f7f5fc';
     theme.setAttribute('aria-pressed',String(dark));
     theme.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');
     theme.title=dark?'Switch to light mode':'Switch to dark mode';
