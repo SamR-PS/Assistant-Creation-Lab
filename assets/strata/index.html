@@ -51,9 +51,11 @@
       <details class="advanced">
         <summary>More sorting options</summary>
         <div class="options">
+          <label class="toggle"><input id="includeSubfolders" type="checkbox"><span>Include subfolders in the scan</span></label>
           <label class="toggle"><input id="dates" type="checkbox"><span>Put photos and videos in month folders</span></label>
           <label class="toggle"><input id="rename" type="checkbox"><span>Add modified date to filenames</span></label>
           <label class="filter">Keyword rule <input id="keyword" type="text" maxlength="80" placeholder="Optional, e.g. biology"><span>Matching files go to</span><select id="keywordGroup"><option>School</option><option>Work</option><option>Personal</option></select></label>
+          <div class="custom-category"><label for="customCategoryName">Your categories</label><input id="customCategoryName" type="text" maxlength="48" placeholder="e.g. Receipts"><button id="addCustomCategory" type="button">Add category</button><span id="customCategoryStatus" role="status"></span></div>
         </div>
       </details>
       <div class="summary" id="summary" role="status">Choose a source folder to see a preview.</div>
@@ -63,7 +65,11 @@
           <tbody id="rows"><tr><td colspan="5" class="empty">Nothing to show yet.</td></tr></tbody>
         </table>
       </div>
-      <p class="footnote">Only files directly in the source folder are listed. Moving works in desktop Chrome and Edge. Files stay local, and existing destination files are skipped.</p>
+      <details class="skipped" id="skippedSection" hidden>
+        <summary id="skippedSummary">Files not included</summary>
+        <ul id="skippedList"></ul>
+      </details>
+      <p class="footnote">By default, only files directly in the source folder are scanned. You can include subfolders in More sorting options. Files stay local, and existing destination files are skipped.</p>
     </section>
 
     <details class="help"><summary>How Strata works</summary><p>Choose a folder to organize. Pick an existing destination folder inside it or create one. Review proposed folders, uncheck files to leave them alone, then move the selected files. Undo is available for the latest move while this page stays open.</p></details>

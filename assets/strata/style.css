@@ -110,6 +110,10 @@ button:disabled { opacity: .46; cursor: not-allowed; }
 .advanced summary, .help summary { padding: 13px 0; color: #c3d0d4; cursor: pointer; font-size: 13px; font-weight: 650; }
 .advanced[open] summary { color: var(--mint); }
 .advanced .options { padding: 4px 0 14px; border: 0; }
+.custom-category { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: #c3d0d4; font-size: 13px; }
+.custom-category input { width: min(210px, 100%); height: 38px; padding: 7px 10px; color: var(--ink); background: #0b1a25; border: 1px solid var(--line); border-radius: 10px; }
+.custom-category button { min-height: 38px; padding: 7px 11px; font-size: 12px; }
+.custom-category span { flex-basis: 100%; color: var(--muted); font-size: 12px; }
 .options {
   display: flex;
   align-items: center;
@@ -131,6 +135,11 @@ button:disabled { opacity: .46; cursor: not-allowed; }
   border-radius: 10px;
 }
 .summary { padding: 14px 0; color: var(--muted); font-size: 13px; }
+.skipped { margin-top: 12px; border: 1px solid var(--line); border-radius: 13px; background: rgba(8, 19, 27, .55); }
+.skipped summary { padding: 12px 14px; color: #c3d0d4; cursor: pointer; font-size: 13px; font-weight: 650; }
+.skipped ul { display: grid; gap: 8px; max-height: 250px; overflow: auto; margin: 0; padding: 0 14px 14px; list-style: none; }
+.skipped li { display: grid; grid-template-columns: minmax(110px, .8fr) minmax(0, 1.2fr); gap: 12px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.45; }
+.skipped li strong { overflow-wrap: anywhere; color: var(--ink); font-weight: 600; }
 .table-wrap { width: 100%; overflow: auto; border: 1px solid var(--line); border-radius: 16px; }
 table { width: 100%; min-width: 660px; border-collapse: collapse; }
 th, td { padding: 13px 12px; border-bottom: 1px solid var(--line); font-size: 13px; text-align: left; }
@@ -198,6 +207,8 @@ footer a { text-decoration: none; }
   .target-picker input { width: 100%; }
   .target-picker button { grid-column: 1 / -1; width: 100%; }
   .options { align-items: flex-start; flex-direction: column; }
+  .custom-category { align-items: stretch; flex-direction: column; width: 100%; }
+  .custom-category input, .custom-category button { width: 100%; }
   .filter { width: 100%; }
   .filter input { flex: 1; max-width: none; }
   .filter select { flex: 1; }
@@ -257,6 +268,7 @@ footer a { text-decoration: none; }
   .steps li { font-size: 12px; }
   .steps li + li::before { display: none; }
   .filter input { min-width: 100px; }
+  .skipped li { grid-template-columns: 1fr; gap: 3px; }
   footer { gap: 12px; }
   .tutorial { padding: 20px; border-radius: 18px; }
 }
