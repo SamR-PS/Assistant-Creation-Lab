@@ -54,6 +54,8 @@ button:disabled { opacity: .46; cursor: not-allowed; }
   gap: 18px;
   border-bottom: 1px solid var(--line);
 }
+.top-actions { display: flex; align-items: center; gap: 18px; }
+.tutorial-link { min-height: 36px; padding: 7px 12px; color: var(--mint); font-size: 12px; }
 .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; }
 .mark { color: #62e1c6; font-size: 39px; line-height: 1; }
 .brand strong { font-size: 19px; letter-spacing: .02em; }
@@ -150,6 +152,25 @@ tr:last-child td { border-bottom: 0; }
 .help { margin: 0 0 28px; padding: 0 18px; border: 1px solid var(--line); border-radius: 15px; background: rgba(13, 28, 39, .65); }
 .help summary { padding: 15px 0; }
 .help p { max-width: 780px; margin: 0 0 15px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.tutorial {
+  width: min(510px, calc(100% - 28px));
+  padding: 24px;
+  color: var(--ink);
+  background: linear-gradient(155deg, #172b3a, #0b1923);
+  border: 1px solid rgba(142, 206, 212, .35);
+  border-radius: 22px;
+  box-shadow: 0 24px 90px #0009;
+}
+.tutorial::backdrop { background: rgba(2, 8, 14, .72); backdrop-filter: blur(5px); }
+.tutorial-top { display: flex; align-items: center; justify-content: space-between; }
+.tutorial-top .eyebrow { margin: 0; }
+.tutorial-close { min-width: 36px; min-height: 36px; padding: 2px; font-size: 23px; line-height: 1; }
+.tutorial-progress { margin: 26px 0 10px; color: var(--mint); font-size: 12px; font-weight: 700; }
+.tutorial h2 { margin: 0 0 10px; font-size: clamp(24px, 6vw, 32px); letter-spacing: -.035em; }
+.tutorial > p { min-height: 76px; margin: 0; color: #bdcbd1; font-size: 15px; line-height: 1.65; }
+.tutorial-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 26px; }
+.tutorial-actions .skip { padding-left: 0; color: var(--muted); background: transparent; border-color: transparent; }
+.tutorial-actions .skip:hover { color: var(--ink); background: transparent; }
 footer { display: flex; justify-content: space-between; padding: 22px 0 30px; color: var(--muted); border-top: 1px solid var(--line); font-size: 12px; }
 footer a { text-decoration: none; }
 
@@ -165,6 +186,8 @@ footer a { text-decoration: none; }
 @media (max-width: 680px) {
   .shell { width: calc(100% - 28px); }
   .topbar { min-height: 68px; }
+  .top-actions { gap: 10px; }
+  .tutorial-link { padding: 7px 9px; font-size: 11px; }
   .intro { padding: 52px 0 38px; }
   .intro h1 { font-size: clamp(43px, 12vw, 68px); }
   .lead { margin: 20px 0; font-size: 15px; }
@@ -222,6 +245,8 @@ footer a { text-decoration: none; }
   .brand { gap: 7px; }
   .mark { font-size: 33px; }
   .back { font-size: 12px; }
+  .top-actions { gap: 7px; }
+  .tutorial-link { min-height: 34px; padding: 6px 8px; font-size: 10px; }
   .workbench { padding: 13px; }
   .toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .toolbar button { min-width: 0; padding: 9px 8px; font-size: 12px; }
@@ -233,6 +258,7 @@ footer a { text-decoration: none; }
   .steps li + li::before { display: none; }
   .filter input { min-width: 100px; }
   footer { gap: 12px; }
+  .tutorial { padding: 20px; border-radius: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

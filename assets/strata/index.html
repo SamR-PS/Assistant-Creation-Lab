@@ -12,7 +12,10 @@
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="/" aria-label="Back to Aster"><span class="mark" aria-hidden="true">✧</span><span><strong>Strata</strong><small>by Aster</small></span></a>
-      <a class="back" href="/">← Back to Aster</a>
+      <nav class="top-actions" aria-label="Strata links">
+        <button class="tutorial-link" id="openTutorial" type="button">How to use Strata</button>
+        <a class="back" href="/">← Back to Aster</a>
+      </nav>
     </header>
 
     <section class="intro">
@@ -66,5 +69,13 @@
     <details class="help"><summary>How Strata works</summary><p>Choose a folder to organize. Pick an existing destination folder inside it or create one. Review proposed folders, uncheck files to leave them alone, then move the selected files. Undo is available for the latest move while this page stays open.</p></details>
     <footer><span>Strata by Aster</span><a href="/">Aster home</a></footer>
   </main>
+
+  <dialog class="tutorial" id="tutorial" aria-labelledby="tutorialTitle" aria-describedby="tutorialText">
+    <div class="tutorial-top"><span class="eyebrow">QUICK START</span><button class="tutorial-close" id="closeTutorial" type="button" aria-label="Close tutorial">×</button></div>
+    <div class="tutorial-progress" id="tutorialProgress" aria-live="polite">Step 1 of 4</div>
+    <h2 id="tutorialTitle">Choose a folder</h2>
+    <p id="tutorialText">Pick a folder such as Downloads. Strata only looks at supported files directly inside that folder, and your files stay on your computer.</p>
+    <div class="tutorial-actions"><button class="skip" id="skipTutorial" type="button">Skip tutorial</button><button class="primary" id="nextTutorial" type="button">Next</button></div>
+  </dialog>
 </body>
 </html>

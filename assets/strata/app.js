@@ -15,12 +15,21 @@
   const choose=$('chooseFolder'),scanButton=$('scanAgain'),organize=$('organize'),undoButton=$('undo');
   const targetSelect=$('targetFolder'),newFolderName=$('newFolderName'),createFolderButton=$('createFolder');
   const rowsEl=$('rows'),status=$('summary'),folderLabel=$('folderLabel'),all=$('selectAll');
+  const tutorial=$('tutorial'),tutorialTitle=$('tutorialTitle'),tutorialText=$('tutorialText'),tutorialProgress=$('tutorialProgress');
+  const tutorialSteps=[
+    {title:'Choose a folder',text:'Pick a folder such as Downloads. Strata only looks at supported files directly inside that folder, and your files stay on your computer.'},
+    {title:'Choose where files go',text:'Keep the default to sort into category folders in the source, or choose/create a folder to keep the sorted files together.'},
+    {title:'Review the preview',text:'Check each proposed destination. Uncheck anything you want to leave where it is, or change a file’s destination from its dropdown.'},
+    {title:'Move when ready',text:'Select Move when the preview looks right. Existing files are skipped instead of overwritten. You can undo the latest move while Strata stays open.'}
+  ];
+  let tutorialStep=0;
   let root=null,targetRoot='',items=[],undoBatch=[];
   const supported=typeof window.showDirectoryPicker==='function';
 
   if(!supported){
     choose.disabled=true;
     $('support').textContent='Folder access is not available in this browser. Open Aster in Chrome or Edge on a desktop computer.';
+    tutorialSteps[0]={title:'Open Strata on a computer',text:'Folder organizing needs desktop Chrome or Edge. On a supported computer, choose a folder such as Downloads; Strata only looks at supported files directly inside it.'};
   }else $('support').textContent='Works in Chrome or Edge on a desktop computer.';
 
   function extension(name){return name.includes('.')?name.split('.').pop().toLowerCase():'';}
@@ -38,6 +47,9 @@
     return [...Object.keys(groups).map(name=>parent+name+prefix),...extras.map(name=>parent+name)];
   }
   function escaped(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
+  function finishTutorial(){try{localStorage.setItem('aster.strata.tutorial.v1','done');}catch{}if(tutorial.open)tutorial.close();}
+  function showTutorial(){tutorialStep=0;renderTutorial();tutorial.showModal();}
+  function renderTutorial(){const step=tutorialSteps[tutorialStep];tutorialTitle.textContent=step.title;tutorialText.textContent=step.text;tutorialProgress.textContent=`Step ${tutorialStep+1} of ${tutorialSteps.length}`;$('nextTutorial').textContent=tutorialStep===tutorialSteps.length-1?'Got it':'Next';}
   function totals(){
     const chosen=items.filter(item=>item.selected&&!item.error);
     status.textContent=items.length?`${items.length} files found · ${chosen.length} selected`:'No supported files found in this folder.';
@@ -157,4 +169,11 @@
   createFolderButton.addEventListener('click',useOrCreateFolder);
   all.addEventListener('change',()=>{items.forEach(item=>{item.selected=all.checked&&!item.error;});render();});
   for(const id of ['dates','rename','keyword','keywordGroup'])$(id).addEventListener(id==='keyword'?'input':'change',()=>{if(root)scan();});
+  $('openTutorial').addEventListener('click',showTutorial);
+  $('closeTutorial').addEventListener('click',finishTutorial);
+  $('skipTutorial').addEventListener('click',finishTutorial);
+  $('nextTutorial').addEventListener('click',()=>{if(tutorialStep===tutorialSteps.length-1){finishTutorial();return;}tutorialStep++;renderTutorial();});
+  tutorial.addEventListener('close',()=>{try{localStorage.setItem('aster.strata.tutorial.v1','done');}catch{}});
+  let tutorialSeen=false;try{tutorialSeen=localStorage.getItem('aster.strata.tutorial.v1')==='done';}catch{}
+  if(!tutorialSeen)setTimeout(()=>{if(!tutorial.open)showTutorial();},350);
 })();
